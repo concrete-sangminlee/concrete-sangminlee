@@ -38,17 +38,22 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 
 | Command | What it does | When CI runs it |
 |---------|--------------|-----------------|
-| `make check` | Lints `README.md` (`make lint`), builds the site into `docs/`, and runs the unit tests. | Every pull request and every push to `main` |
+| `make check` | Lints `README.md` (`make lint`), builds the site into `docs/`, checks the built page (`make site-check`), and runs the unit tests. | Every pull request and every push to `main`, on Python 3.13 and 3.11 |
+| `make site-check` | Reads the built `docs/index.html` the way a browser and a search engine do. See below. | Inside `make check`, and again with `--require-preview-png` after the PNG preview is rendered |
 | `make preview-image` | Builds the site, then rasterizes `docs/og-preview.svg` to `docs/og-preview.png` with a local Chrome or Chromium. Without a browser it prints a notice and skips the image. | CI runs `scripts/render_og_png.py --require` on every pull request and before every deploy, and fails if the image cannot be made |
 | `make check-dois` | Looks up every DOI linked from the README at doi.org. It needs network access. | Pull requests that touch `README.md` or `scripts/check_dois.py`, every Monday at 03:17 UTC, and on demand from the Actions tab |
 
 `make check-dois` fails when a `https://doi.org/` link is not registered, because that link shows "DOI Not Found" to visitors, and when the title registered for a DOI is clearly a different paper from the README row's title, which catches typos that land on another registered DOI. A smaller title difference is only a warning. If doi.org cannot be reached, it warns instead of failing.
 
+`make site-check` fails when the finished page stops holding together: a missing language, title or h1, a meta description cut mid-sentence, headings that skip a level, duplicate ids or links and labels pointing at ids that do not exist, landmarks out of place, images, links, buttons or tables without accessible names, unsafe links, a canonical or `og:url` that does not name this page, structured data that does not parse or refers to undefined nodes, a Content-Security-Policy whose hashes do not match the inline scripts, scripts, styles or fonts loaded from other sites, local files missing from the build, an em or en dash in visible text, or a page over its size budget (80 KB page, 50 KB per font, 160 KB first load). Images from other sites, images without a size and a description shorter than 50 or longer than 220 characters are only warnings, since README content causes them.
+
 The weekly scheduled run also fails when a publisher link's DOI starts resolving at doi.org, so GitHub emails you that the link can be switched.
 
 Scheduled runs can start hours after 03:17 UTC when GitHub is busy. GitHub also disables scheduled workflows in a public repository after 60 days without activity; re-enable "Check publication DOIs" from the Actions tab if that happens.
 
-The scripts need Python 3.11 or newer. CI uses 3.13.
+The scripts need Python 3.11 or newer and only the standard library. CI runs `make check` on 3.13 and on 3.11.
+
+Dependabot opens a pull request when a GitHub Action used by the workflows has a new major version, at most one a month.
 
 ## Build and deploy
 
@@ -57,6 +62,7 @@ The scripts need Python 3.11 or newer. CI uses 3.13.
 - shields.io badges without a logo, such as the patent badges, are drawn as HTML on the site instead of loading the image.
 - On every push to `main`, the Deploy workflow runs `make check`, renders the PNG link preview, and publishes `docs/` to GitHub Pages.
 - The build stamp and the site's modified dates come from the last commit that changed `README.md`.
+- The meta description is the intro paragraphs that fit in 220 characters, never cut mid-sentence. The link preview image uses a shorter version.
 - The page is canonical for itself (`https://concrete-sangminlee.github.io/concrete-sangminlee/`), as are `og:url` and the preview image URL. Search engines and Lighthouse reject a canonical that points at a different page.
 - The site publishes no `sitemap.xml` or `robots.txt`: it is served under a project path, where crawlers only read the main site's files.
-- A Content-Security-Policy meta tag allows only the page's own two inline scripts, by SHA-256 hash, which the build computes. Adding or changing an inline script needs no manual step.
+- A Content-Security-Policy meta tag allows only the page's own two inline scripts, by SHA-256 hash, which the build computes. Adding or changing an inline script needs no manual step. Fetches are allowed to this origin only: with none allowed, Lighthouse could not read `/robots.txt` and lowered the SEO score.

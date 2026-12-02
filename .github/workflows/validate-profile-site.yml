@@ -35,9 +35,30 @@ jobs:
       - name: Render link preview image
         run: python scripts/render_og_png.py --require
 
+      - name: Check the site with its preview image
+        run: python scripts/check_site.py --require-preview-png
+
       - name: Upload site artifact
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: profile-site-preview
           path: docs
+
+  oldest-python:
+    # The scripts support Python 3.11 and newer; this keeps that promise honest.
+    name: make check on Python 3.11
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Validate and build profile site
+        run: make check

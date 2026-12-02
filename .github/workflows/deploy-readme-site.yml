@@ -38,6 +38,9 @@ jobs:
       - name: Render link preview image
         run: python scripts/render_og_png.py --require
 
+      - name: Check the site with its preview image
+        run: python scripts/check_site.py --require-preview-png
+
       - name: Setup Pages
         uses: actions/configure-pages@v6
 

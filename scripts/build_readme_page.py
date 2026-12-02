@@ -1949,22 +1949,45 @@ def extract_tags(profile: Profile, limit: int = 5) -> list[str]:
     return tags
 
 
+DESCRIPTION_LIMIT = 220
+
+
 def summarize_description(profile: Profile, tags: list[str]) -> str:
+    """The meta description: whole intro paragraphs, never cut mid-sentence.
+
+    Search results and link previews shorten long text themselves, so a
+    complete sentence reads better than one this page already cut with "...".
+    Paragraphs are kept while they fit; a first paragraph that is too long on
+    its own keeps its opening clause (text before ": "), and only text with
+    no such clause is truncated.
+    """
     cleaned: list[str] = []
     for paragraph in profile.intro:
-        text = strip_markdown(paragraph).strip()
+        text = strip_markdown(paragraph).replace(" | ", " \u00b7 ").strip()
         if not text:
             continue
         if text[-1] not in ".!?":
             text += "."
         cleaned.append(text)
-    summary = " ".join(cleaned).strip()
-    if not summary:
+    if not cleaned:
         if tags:
-            summary = f"{profile.title} profile. Focus areas include {', '.join(tags[:3])}."
-        else:
-            summary = f"{profile.title} profile."
-    return truncate(summary, 180)
+            return f"{profile.title} profile. Focus areas include {', '.join(tags[:3])}."
+        return f"{profile.title} profile."
+    summary = ""
+    for text in cleaned:
+        candidate = f"{summary} {text}".strip()
+        if len(candidate) > DESCRIPTION_LIMIT:
+            if summary:
+                break
+            head = text.split(": ", 1)[0].rstrip(".")
+            if ": " in text and len(head) < DESCRIPTION_LIMIT:
+                candidate = head + "."
+            else:
+                candidate = truncate(text, DESCRIPTION_LIMIT)
+            summary = candidate
+            break
+        summary = candidate
+    return summary
 
 
 def build_keywords(profile: Profile, tags: list[str]) -> str:
@@ -3424,8 +3447,8 @@ def build_csp(page: str) -> str:
     Executable inline scripts are allowed by their SHA-256 hash, so any script
     that README text might smuggle into the page would not run. The JSON-LD
     block is data, not code, and needs no hash. Styles stay inline, fonts and
-    the favicon are first-party, and images may come from any https origin
-    because README images are external.
+    the favicon are first-party, images may come from any https origin
+    because README images are external, and fetches stay on this origin.
     """
     hashes = " ".join(
         "'sha256-" + base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii") + "'"
@@ -3437,7 +3460,9 @@ def build_csp(page: str) -> str:
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' https: data:",
         "font-src 'self'",
-        "connect-src 'none'",
+        # Same-origin fetches only. Lighthouse and other audit tools fetch /robots.txt
+        # from inside the page, and 'none' made them report it as missing.
+        "connect-src 'self'",
         "object-src 'none'",
         "base-uri 'none'",
         "form-action 'none'",
