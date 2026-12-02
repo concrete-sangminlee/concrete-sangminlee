@@ -4,12 +4,12 @@ Usage: python3 scripts/lint_readme.py [path/to/README.md]
 
 The site generator is forgiving: a publication row in an unexpected shape still
 shows on the page but silently drops out of the structured data, and a renamed
-"Profile Site" badge silently changes the canonical URL. This check turns those
+"Profile Site" badge silently changes the person's homepage. This check turns those
 silent changes into errors, so `make check` and CI catch them before deploying.
 
 Errors (exit code 1):
 - no "# Name" title, or more than one
-- no link labeled "Profile Site" (the canonical URL comes from it)
+- no link labeled "Profile Site" (the person's homepage comes from it)
 - an em dash or en dash anywhere (the owner's style rule)
 - an image without alt text
 - a News item that does not start with a bold year, or News years out of order
@@ -73,7 +73,7 @@ def lint(markdown: str) -> list[Problem]:
         problems.extend(Problem(index, "More than one top-level title.") for index in titles[1:])
 
     if not any(PROFILE_LINK_RE.search(line) for line in lines):
-        problems.append(Problem(1, 'No "Profile Site" link; the site uses it as its canonical URL.'))
+        problems.append(Problem(1, 'No "Profile Site" link; the site uses it as the person\'s homepage.'))
 
     for number, line in enumerate(lines, start=1):
         for char, name in DASHES.items():

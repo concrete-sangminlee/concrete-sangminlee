@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import hashlib
 import importlib.util
 import json
 import re
@@ -120,7 +122,8 @@ class BuildReadmePageTests(unittest.TestCase):
     def test_render_site_artifacts_include_auxiliary_outputs(self) -> None:
         artifacts = MODULE.render_site_artifacts(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
 
-        self.assertEqual(artifacts.canonical_url, "https://example.com")
+        # The page is canonical for itself; a canonical pointing at a different page is rejected.
+        self.assertEqual(artifacts.canonical_url, MODULE.PAGES_URL)
         self.assertIn("<svg", artifacts.og_image)
         self.assertIn("Jane Doe profile preview", artifacts.og_image)
         self.assertEqual(artifacts.nojekyll, "")
@@ -806,7 +809,9 @@ Applied researcher.
         artifacts = MODULE.render_site_artifacts(
             SAMPLE_MARKDOWN, generated_at=FIXED_AT, asset_base_url="https://example.org/site/"
         )
-        self.assertEqual(artifacts.canonical_url, "https://example.com")
+        self.assertEqual(artifacts.canonical_url, "https://example.org/site/")
+        self.assertIn('<link rel="canonical" href="https://example.org/site/" />', artifacts.html)
+        self.assertIn('<meta property="og:url" content="https://example.org/site/" />', artifacts.html)
         self.assertEqual(artifacts.og_image_url, "https://example.org/site/og-preview.png")
         self.assertIn('content="https://example.org/site/og-preview.png"', artifacts.html)
 
@@ -1116,7 +1121,7 @@ Applied researcher.
 ![KR 1, granted 2023](https://img.shields.io/badge/KR_1-Granted_2023-0f766e?style=flat-square) **A patent** [[Google Patents](https://patents.google.com/patent/KR1/en)]
 """
         output = MODULE.render_site(md, generated_at=FIXED_AT)
-        hero = output[output.index('<div class="hero-main">'):output.index('<aside class="hero-side">')]
+        hero = output[output.index('<div class="hero-main">'):output.index('<section class="hero-side"')]
         self.assertNotIn("<img", hero)
         self.assertIn('class="button button-primary" href="https://example.org/"', hero)
         # A logo-less shields.io badge becomes local HTML, so the page makes no image request.
@@ -1188,6 +1193,60 @@ Member of a society.
         profile = MODULE.parse_profile(SAMPLE_MARKDOWN)
         self.assertIsNone(MODULE.extract_job_title(profile))
         self.assertEqual(MODULE.extract_awards(profile), [])
+
+
+    def test_person_keeps_the_homepage_identity(self) -> None:
+        artifacts = MODULE.render_site_artifacts(SAMPLE_MARKDOWN, generated_at=FIXED_AT, asset_base_url="https://example.org/site/")
+        match = re.search(r'<script type="application/ld\+json">(.*?)</script>', artifacts.html, re.S)
+        graph = json.loads(match.group(1))["@graph"]
+        page = next(n for n in graph if n["@type"] == "ProfilePage")
+        person = next(n for n in graph if n["@type"] == "Person" and n["@id"].endswith("#person"))
+        self.assertEqual(page["url"], "https://example.org/site/")
+        self.assertEqual(person["@id"], "https://example.com#person")
+        self.assertEqual(person["url"], "https://example.com")
+        self.assertEqual(page["mainEntity"], {"@id": person["@id"]})
+        self.assertNotIn("https://example.com", person.get("sameAs", []))
+
+    def test_at_a_glance_is_a_labelled_region_not_an_aside(self) -> None:
+        output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
+        self.assertNotIn("<aside", output)
+        self.assertIn('<section class="hero-side" aria-labelledby="at-a-glance">', output)
+        self.assertIn('<p class="eyebrow" id="at-a-glance">At a glance</p>', output)
+
+    def test_csp_allows_exactly_the_page_scripts(self) -> None:
+        output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
+        match = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)" />', output)
+        self.assertIsNotNone(match)
+        policy = match.group(1)
+        self.assertLess(output.index("Content-Security-Policy"), output.index("<script"))
+        scripts = re.findall(r"<script>(.*?)</script>", output, re.S)
+        self.assertEqual(len(scripts), 2)
+        for script in scripts:
+            digest = base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii")
+            self.assertIn(f"'sha256-{digest}'", policy)
+        for directive in ("default-src 'self'", "object-src 'none'", "base-uri 'none'", "font-src 'self'"):
+            self.assertIn(directive, policy)
+        self.assertNotIn("unsafe-eval", policy)
+        self.assertNotIn("script-src 'self' 'unsafe-inline'", policy)
+
+    def test_entrance_animation_keeps_content_visible(self) -> None:
+        output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
+        keyframes = output[output.index("@keyframes rise-in"):]
+        keyframes = keyframes[: keyframes.index("}}") + 2]
+        self.assertNotIn("opacity", keyframes)
+
+    def test_link_preview_text_is_not_cut_mid_sentence(self) -> None:
+        md = """# Jane Doe
+
+**Research Scientist | Somewhere University**
+
+Building careful tools for infrastructure: monitoring, inspection, wind engineering, and retrieval for building codes.
+"""
+        profile = MODULE.parse_profile(md)
+        summary = MODULE.og_summary(profile, "fallback")
+        self.assertEqual(summary, "Research Scientist · Somewhere University. Building careful tools for infrastructure.")
+        svg = MODULE.render_site_artifacts(md, generated_at=FIXED_AT).og_image
+        self.assertNotIn("...", svg.split("<desc")[0] + svg.split("</desc>")[1])
 
 
 if __name__ == "__main__":
