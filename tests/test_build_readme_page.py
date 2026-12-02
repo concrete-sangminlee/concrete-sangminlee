@@ -746,6 +746,21 @@ ML engineer working on robust systems
         self.assertIn("Senior researcher. ML engineer", summary)
         self.assertNotIn("researcher ML engineer", summary)
 
+    def test_description_keeps_whole_paragraphs(self) -> None:
+        readme = MODULE.parse_profile(MODULE.README_PATH.read_text(encoding="utf-8"))
+        description = MODULE.summarize_description(readme, [])
+        self.assertFalse(description.endswith("..."), description)
+        self.assertLessEqual(len(description), MODULE.DESCRIPTION_LIMIT)
+        self.assertNotIn(" | ", description)
+
+        long_paragraph = "Building tools for many things: " + "careful sensing and analysis, " * 10 + "and more."
+        profile = MODULE.parse_profile(f"# Jane Doe\n\n**Researcher | Lab**\n\n{long_paragraph}\n")
+        # The second paragraph does not fit, so it is left out rather than cut.
+        self.assertEqual(MODULE.summarize_description(profile, []), "Researcher \u00b7 Lab.")
+        profile = MODULE.parse_profile(f"# Jane Doe\n\n{long_paragraph}\n")
+        # A first paragraph that is too long keeps its opening clause.
+        self.assertEqual(MODULE.summarize_description(profile, []), "Building tools for many things.")
+
     def test_metric_cards_count_table_publications_and_intro_badges(self) -> None:
         md = """# Test Person
 

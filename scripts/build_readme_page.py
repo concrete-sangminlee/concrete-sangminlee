@@ -1949,22 +1949,45 @@ def extract_tags(profile: Profile, limit: int = 5) -> list[str]:
     return tags
 
 
+DESCRIPTION_LIMIT = 220
+
+
 def summarize_description(profile: Profile, tags: list[str]) -> str:
+    """The meta description: whole intro paragraphs, never cut mid-sentence.
+
+    Search results and link previews shorten long text themselves, so a
+    complete sentence reads better than one this page already cut with "...".
+    Paragraphs are kept while they fit; a first paragraph that is too long on
+    its own keeps its opening clause (text before ": "), and only text with
+    no such clause is truncated.
+    """
     cleaned: list[str] = []
     for paragraph in profile.intro:
-        text = strip_markdown(paragraph).strip()
+        text = strip_markdown(paragraph).replace(" | ", " \u00b7 ").strip()
         if not text:
             continue
         if text[-1] not in ".!?":
             text += "."
         cleaned.append(text)
-    summary = " ".join(cleaned).strip()
-    if not summary:
+    if not cleaned:
         if tags:
-            summary = f"{profile.title} profile. Focus areas include {', '.join(tags[:3])}."
-        else:
-            summary = f"{profile.title} profile."
-    return truncate(summary, 180)
+            return f"{profile.title} profile. Focus areas include {', '.join(tags[:3])}."
+        return f"{profile.title} profile."
+    summary = ""
+    for text in cleaned:
+        candidate = f"{summary} {text}".strip()
+        if len(candidate) > DESCRIPTION_LIMIT:
+            if summary:
+                break
+            head = text.split(": ", 1)[0].rstrip(".")
+            if ": " in text and len(head) < DESCRIPTION_LIMIT:
+                candidate = head + "."
+            else:
+                candidate = truncate(text, DESCRIPTION_LIMIT)
+            summary = candidate
+            break
+        summary = candidate
+    return summary
 
 
 def build_keywords(profile: Profile, tags: list[str]) -> str:

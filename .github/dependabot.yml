@@ -1,0 +1,16 @@
+# Keeps the GitHub Actions used by the workflows current, so a runtime
+# deprecation does not break the deploy unnoticed. Actions are pinned to major
+# versions, so this opens a pull request only for a new major version, at most
+# one a month with all updates grouped.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: ci
