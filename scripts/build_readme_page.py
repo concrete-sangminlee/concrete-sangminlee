@@ -5,7 +5,9 @@ from __future__ import annotations
 import html
 import json
 import re
+import shutil
 import textwrap
+import urllib.parse
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,6 +16,9 @@ from urllib.parse import urljoin
 
 ROOT = Path(__file__).resolve().parent.parent
 README_PATH = ROOT / "README.md"
+# Self-hosted variable fonts (SIL OFL 1.1), copied into docs/fonts/ by build().
+FONTS_DIR = ROOT / "assets" / "fonts"
+FONTS_OUTPUT_DIRNAME = "fonts"
 DOCS_DIR = ROOT / "docs"
 OUTPUT_PATH = DOCS_DIR / "index.html"
 OG_IMAGE_FILENAME = "og-preview.svg"
@@ -142,11 +147,27 @@ __MODIFIED_META__
     <meta name="twitter:image:alt" content="__OG_IMAGE_ALT__" />
     <link rel="canonical" href="__CANONICAL_URL__" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <link rel="dns-prefetch" href="https://img.shields.io" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
     <style>
+      @font-face {
+        font-family: "Fraunces";
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url("fonts/fraunces-latin.woff2") format("woff2");
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+
+      @font-face {
+        font-family: "Manrope";
+        font-style: normal;
+        font-weight: 200 800;
+        font-display: swap;
+        src: url("fonts/manrope-latin.woff2") format("woff2");
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+
       :root {
         color-scheme: light dark;
         --bg: #f6efe3;
@@ -490,6 +511,28 @@ __MODIFIED_META__
         display: inline-block;
         margin-right: 8px;
         vertical-align: -4px;
+      }
+
+      .badge-chip {
+        display: inline-flex;
+        margin-right: 8px;
+        border-radius: 999px;
+        overflow: hidden;
+        font-size: 0.72rem;
+        font-weight: 700;
+        line-height: 1.6;
+        letter-spacing: 0.01em;
+        vertical-align: 1px;
+        white-space: nowrap;
+      }
+
+      .badge-chip > span {
+        padding: 0 7px;
+        color: #ffffff;
+      }
+
+      .badge-chip-label {
+        background-color: #4a4a4a;
       }
 
       .markdown-image-stats {
@@ -1362,6 +1405,29 @@ __CONTENT_SECTION__
 """
 
 
+def minify_css(css: str) -> str:
+    """Remove comments and layout whitespace from a stylesheet without changing what it means.
+
+    Spaces are only removed next to braces, semicolons, commas and after colons,
+    so descendant selectors, calc() operators and quoted strings are unaffected.
+    """
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+    css = re.sub(r"\s+", " ", css)
+    css = re.sub(r"\s*([{};,])\s*", r"\1", css)
+    css = re.sub(r":\s+", ":", css)
+    css = css.replace(";}", "}")
+    return css.strip()
+
+
+def _minify_template_style(template: str) -> str:
+    start = template.index("<style>") + len("<style>")
+    end = template.index("</style>", start)
+    return template[:start] + minify_css(template[start:end]) + template[end:]
+
+
+HTML_TEMPLATE = _minify_template_style(HTML_TEMPLATE)
+
+
 def heading_has(heading: str, tokens: tuple[str, ...]) -> bool:
     """True if a token starts a word in the lower-cased heading.
 
@@ -2182,6 +2248,56 @@ def autolink_plain_text(text: str) -> str:
     return "".join(parts)
 
 
+SHIELDS_BADGE_RE = re.compile(r"^https://img\.shields\.io/badge/(?P<spec>[^?#]+)(?:\?(?P<query>[^#]*))?$")
+HEX_COLOR_RE = re.compile(r"^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+SHIELDS_NAMED_COLORS = {
+    "brightgreen": "#2f7d32", "green": "#2f7d32", "yellowgreen": "#5f7d1f", "yellow": "#8a6d00",
+    "orange": "#b35400", "red": "#c62828", "blue": "#0b6aa2", "lightgrey": "#5c5c5c", "grey": "#555555",
+    "gray": "#555555", "success": "#2f7d32", "important": "#b35400", "critical": "#c62828",
+    "informational": "#0b6aa2", "inactive": "#5c5c5c",
+}
+
+
+def split_badge_spec(spec: str) -> list[str]:
+    """Split a shields.io static badge path into label, message and color.
+
+    "--" is a literal dash, "__" a literal underscore and "_" a space.
+    """
+    decoded = urllib.parse.unquote(spec)
+    parts = re.split(r"(?<!-)-(?!-)", decoded)
+    return [part.replace("--", "-").replace("__", "\0").replace("_", " ").replace("\0", "_") for part in parts]
+
+
+def badge_chip(src: str, alt: str) -> str | None:
+    """Render a logo-less shields.io badge as local HTML, so the page needs no image request."""
+    match = SHIELDS_BADGE_RE.match(src.strip())
+    if not match:
+        return None
+    query = urllib.parse.parse_qs(match.group("query") or "")
+    if "logo" in query:
+        return None
+    parts = split_badge_spec(match.group("spec"))
+    if len(parts) == 3:
+        label, message, color = parts
+    elif len(parts) == 2:
+        label, (message, color) = "", parts
+    else:
+        return None
+    color = color.strip()
+    if HEX_COLOR_RE.match(color):
+        background = f"#{color.lower()}"
+    else:
+        background = SHIELDS_NAMED_COLORS.get(color.lower())
+    if not background or not message.strip():
+        return None
+    name = html.escape((alt or f"{label} {message}").strip(), quote=True)
+    label_html = f'<span class="badge-chip-label">{html.escape(label.strip())}</span>' if label.strip() else ""
+    return (
+        f'<span class="badge-chip" role="img" aria-label="{name}">{label_html}'
+        f'<span class="badge-chip-message" style="background-color:{background}">{html.escape(message.strip())}</span></span>'
+    )
+
+
 def badge_height(src: str) -> int | None:
     """shields.io badges are 28px tall in for-the-badge style and 20px otherwise."""
     if not src.startswith("https://img.shields.io/"):
@@ -2190,6 +2306,9 @@ def badge_height(src: str) -> int | None:
 
 
 def render_image(src: str, alt: str) -> str:
+    chip = badge_chip(src, alt)
+    if chip:
+        return chip
     kind = classify_image_kind(src, alt)
     safe_src = html.escape(src.strip(), quote=True)
     safe_alt = html.escape((alt or "image").strip(), quote=True)
@@ -3291,8 +3410,20 @@ def build(
     (output_dir / OG_IMAGE_FILENAME).write_text(artifacts.og_image, encoding="utf-8")
     (output_dir / FAVICON_FILENAME).write_text(artifacts.favicon, encoding="utf-8")
     (output_dir / NOJEKYLL_FILENAME).write_text(artifacts.nojekyll, encoding="utf-8")
+    copy_fonts(output_dir)
 
     return artifacts.html
+
+
+def copy_fonts(output_dir: Path, fonts_dir: Path = FONTS_DIR) -> None:
+    """Copy the self-hosted font files and their licenses next to the page."""
+    if not fonts_dir.is_dir():
+        return
+    target = output_dir / FONTS_OUTPUT_DIRNAME
+    target.mkdir(parents=True, exist_ok=True)
+    for source in sorted(fonts_dir.iterdir()):
+        if source.suffix in {".woff2", ".txt"}:
+            shutil.copyfile(source, target / source.name)
 
 
 def _readme_git_mtime() -> datetime | None:

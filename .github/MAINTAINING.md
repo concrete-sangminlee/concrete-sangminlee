@@ -53,6 +53,8 @@ The scripts need Python 3.11 or newer. CI uses 3.13.
 ## Build and deploy
 
 - `docs/` is generated and git-ignored. Do not commit it.
+- Fonts are self-hosted: `assets/fonts/` holds the Fraunces and Manrope latin subsets with their OFL licenses, and the build copies them to `docs/fonts/`. The page makes no requests to other sites.
+- shields.io badges without a logo, such as the patent badges, are drawn as HTML on the site instead of loading the image.
 - On every push to `main`, the Deploy workflow runs `make check`, renders the PNG link preview, and publishes `docs/` to GitHub Pages.
 - The build stamp and the site's modified dates come from the last commit that changed `README.md`.
 - The canonical URL follows the README's "Profile Site" badge. The preview image URL uses this repository's Pages path, where the file is actually served.

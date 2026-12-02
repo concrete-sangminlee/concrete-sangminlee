@@ -241,7 +241,7 @@ Applied researcher.
 
     def test_dark_mode_support(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
-        self.assertIn("prefers-color-scheme: dark", output)
+        self.assertIn("prefers-color-scheme:dark", output)
         self.assertIn("data-theme", output)
         self.assertIn("theme-toggle", output)
         self.assertIn("localStorage", output)
@@ -255,10 +255,36 @@ Applied researcher.
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
         self.assertIn("@media print", output)
 
-    def test_dns_prefetch(self) -> None:
+    def test_fonts_are_self_hosted_and_preloaded(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
-        self.assertIn('rel="dns-prefetch"', output)
-        self.assertIn("img.shields.io", output)
+        self.assertNotIn("fonts.googleapis.com", output)
+        self.assertNotIn("fonts.gstatic.com", output)
+        self.assertIn('<link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />', output)
+        self.assertIn('src:url("fonts/manrope-latin.woff2") format("woff2")', output)
+        self.assertIn("font-display:swap", output)
+
+    def test_build_copies_fonts_and_licenses(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = Path(temp_dir) / "docs" / "index.html"
+            readme_path = Path(temp_dir) / "README.md"
+            readme_path.write_text(SAMPLE_MARKDOWN, encoding="utf-8")
+            MODULE.build(readme_path=readme_path, output_path=output_path, generated_at=FIXED_AT)
+            fonts = sorted(path.name for path in (output_path.parent / "fonts").iterdir())
+        self.assertEqual(fonts, ["Fraunces-OFL.txt", "Manrope-OFL.txt", "fraunces-latin.woff2", "manrope-latin.woff2"])
+
+    def test_css_is_minified_without_changing_meaning(self) -> None:
+        css = """
+        /* comment */
+        .a > .b, .c :hover {
+          width: calc(100% - 32px);
+          content: "";
+        }
+        @media (max-width: 680px) { .d { color: red; } }
+        """
+        self.assertEqual(
+            MODULE.minify_css(css),
+            '.a > .b,.c :hover{width:calc(100% - 32px);content:""}@media (max-width:680px){.d{color:red}}',
+        )
 
     def test_section_labels_meaningful(self) -> None:
         md = """# Jane Doe
@@ -320,7 +346,7 @@ Applied researcher.
 
     def test_reduced_motion_support(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
-        self.assertIn("prefers-reduced-motion: reduce", output)
+        self.assertIn("prefers-reduced-motion:reduce", output)
 
     def test_focus_visible_outline(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
@@ -1093,9 +1119,21 @@ Applied researcher.
         hero = output[output.index('<div class="hero-main">'):output.index('<aside class="hero-side">')]
         self.assertNotIn("<img", hero)
         self.assertIn('class="button button-primary" href="https://example.org/"', hero)
-        self.assertIn('alt="KR 1, granted 2023" height="20"', output)
-        self.assertIn('height="28"', MODULE.render_image("https://img.shields.io/badge/A-b?style=for-the-badge", "A"))
+        # A logo-less shields.io badge becomes local HTML, so the page makes no image request.
+        self.assertIn('<span class="badge-chip" role="img" aria-label="KR 1, granted 2023">', output)
+        self.assertIn('<span class="badge-chip-label">KR 1</span>', output)
+        self.assertIn('style="background-color:#0f766e">Granted 2023</span>', output)
+        self.assertNotIn("img.shields.io/badge/KR_1", output)
+        # Badges with a logo stay images, with their height reserved.
+        self.assertIn('height="28"', MODULE.render_image("https://img.shields.io/badge/A-0f766e?style=for-the-badge&logo=x", "A"))
         self.assertNotIn("height=", MODULE.render_image("https://example.org/photo.png", "Photo"))
+
+    def test_badge_spec_decoding(self) -> None:
+        self.assertEqual(MODULE.split_badge_spec("KR_10--2611457_B1-Granted_2023-0f766e"), ["KR 10-2611457 B1", "Granted 2023", "0f766e"])
+        self.assertEqual(MODULE.split_badge_spec("snake__case-ok-blue"), ["snake_case", "ok", "blue"])
+        self.assertIn("#0b6aa2", MODULE.badge_chip("https://img.shields.io/badge/build-passing-blue", "Build"))
+        self.assertIsNone(MODULE.badge_chip("https://img.shields.io/badge/a-b-notacolor", "x"))
+        self.assertIsNone(MODULE.badge_chip("https://example.org/badge/a-b-blue", "x"))
 
 
     def test_long_identifiers_wrap_at_word_joins(self) -> None:
@@ -1115,10 +1153,10 @@ Applied researcher.
 
     def test_card_grids_let_a_last_odd_card_fill_its_row(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
-        for selector in (".stack-grid {", ".signal-grid {", ".preview-grid {"):
+        for selector in (".stack-grid{", ".signal-grid{", ".preview-grid{"):
             rule = output[output.index(selector):]
             rule = rule[: rule.index("}")]
-            self.assertIn("flex-wrap: wrap", rule, selector)
+            self.assertIn("flex-wrap:wrap", rule, selector)
 
 
     def test_person_gets_job_title_and_awards_from_the_readme(self) -> None:
