@@ -65,4 +65,4 @@ Dependabot opens a pull request when a GitHub Action used by the workflows has a
 - The meta description is the intro paragraphs that fit in 220 characters, never cut mid-sentence. The link preview image uses a shorter version.
 - The page is canonical for itself (`https://concrete-sangminlee.github.io/concrete-sangminlee/`), as are `og:url` and the preview image URL. Search engines and Lighthouse reject a canonical that points at a different page.
 - The site publishes no `sitemap.xml` or `robots.txt`: it is served under a project path, where crawlers only read the main site's files.
-- A Content-Security-Policy meta tag allows only the page's own two inline scripts, by SHA-256 hash, which the build computes. Adding or changing an inline script needs no manual step.
+- A Content-Security-Policy meta tag allows only the page's own two inline scripts, by SHA-256 hash, which the build computes. Adding or changing an inline script needs no manual step. Fetches are allowed to this origin only: with none allowed, Lighthouse could not read `/robots.txt` and lowered the SEO score.

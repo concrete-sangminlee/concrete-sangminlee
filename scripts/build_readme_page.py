@@ -3447,8 +3447,8 @@ def build_csp(page: str) -> str:
     Executable inline scripts are allowed by their SHA-256 hash, so any script
     that README text might smuggle into the page would not run. The JSON-LD
     block is data, not code, and needs no hash. Styles stay inline, fonts and
-    the favicon are first-party, and images may come from any https origin
-    because README images are external.
+    the favicon are first-party, images may come from any https origin
+    because README images are external, and fetches stay on this origin.
     """
     hashes = " ".join(
         "'sha256-" + base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii") + "'"
@@ -3460,7 +3460,9 @@ def build_csp(page: str) -> str:
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' https: data:",
         "font-src 'self'",
-        "connect-src 'none'",
+        # Same-origin fetches only. Lighthouse and other audit tools fetch /robots.txt
+        # from inside the page, and 'none' made them report it as missing.
+        "connect-src 'self'",
         "object-src 'none'",
         "base-uri 'none'",
         "form-action 'none'",

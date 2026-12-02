@@ -1239,7 +1239,8 @@ Member of a society.
         for script in scripts:
             digest = base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii")
             self.assertIn(f"'sha256-{digest}'", policy)
-        for directive in ("default-src 'self'", "object-src 'none'", "base-uri 'none'", "font-src 'self'"):
+        # connect-src 'self': Lighthouse reads /robots.txt with a fetch from inside the page.
+        for directive in ("default-src 'self'", "object-src 'none'", "base-uri 'none'", "font-src 'self'", "connect-src 'self'"):
             self.assertIn(directive, policy)
         self.assertNotIn("unsafe-eval", policy)
         self.assertNotIn("script-src 'self' 'unsafe-inline'", policy)

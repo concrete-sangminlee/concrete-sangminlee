@@ -206,6 +206,9 @@ Applied machine learning researcher working on robust engineering systems.
     def test_csp_must_not_allow_unsafe_inline_scripts(self) -> None:
         self.assertError(self.errors(self.replaced("script-src ", "script-src 'unsafe-inline' ")), "allows 'unsafe-inline'")
 
+    def test_csp_must_let_audits_read_robots_txt(self) -> None:
+        self.assertError(self.errors(self.replaced("connect-src 'self'", "connect-src 'none'")), "reading /robots.txt")
+
     def test_third_party_requests(self) -> None:
         page = self.replaced("</head>", '<script src="https://cdn.example.com/x.js"></script>\n<link rel="stylesheet" href="https://fonts.example.com/a.css" /></head>')
         page = page.replace("</main>", '<img src="https://img.example.com/b.png" alt="B" width="8" height="8"></main>', 1)

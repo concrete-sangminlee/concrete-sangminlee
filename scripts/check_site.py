@@ -21,7 +21,7 @@ holding together:
   served from this site, structured data that parses with every @id
   reference resolved
 - security: a Content-Security-Policy whose script hashes match the page's
-  inline scripts exactly
+  inline scripts exactly, and that still lets audit tools read /robots.txt
 - requests: no scripts, styles, fonts or frames from other sites, and every
   local file the page loads present in the build
 - style: no em dash or en dash in visible text or metadata
@@ -391,6 +391,8 @@ class SiteChecker:
             self.error(line, "CSP default-src should be 'self'.")
         if directives.get("object-src") != ["'none'"]:
             self.error(line, "CSP object-src should be 'none'.")
+        if directives.get("connect-src") == ["'none'"]:
+            self.error(line, "CSP connect-src 'none' stops Lighthouse from reading /robots.txt, which costs the SEO score; use 'self'.")
         script_sources = directives.get("script-src", [])
         for unsafe in ("'unsafe-inline'", "'unsafe-eval'", "*", "https:"):
             if unsafe in script_sources:
