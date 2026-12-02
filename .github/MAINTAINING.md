@@ -28,7 +28,7 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 
 **Background.** One row per degree: `| **Ph.D.**, Field | Institution | Period |`. Three columns keep the table readable on phones.
 
-**Keep the "Profile Site" badge.** The site uses it as its canonical URL. If it is renamed or removed, the canonical URL silently falls back to the first other link.
+**Keep the "Profile Site" badge.** Its link is the person's homepage in the site's structured data (Person `url` and `@id`, shared with the main site so search engines can merge them). `make lint` fails if it is renamed or removed.
 
 **Style.** No em dashes or en dashes anywhere in the README.
 
@@ -57,5 +57,6 @@ The scripts need Python 3.11 or newer. CI uses 3.13.
 - shields.io badges without a logo, such as the patent badges, are drawn as HTML on the site instead of loading the image.
 - On every push to `main`, the Deploy workflow runs `make check`, renders the PNG link preview, and publishes `docs/` to GitHub Pages.
 - The build stamp and the site's modified dates come from the last commit that changed `README.md`.
-- The canonical URL follows the README's "Profile Site" badge. The preview image URL uses this repository's Pages path, where the file is actually served.
-- The site publishes no `sitemap.xml` or `robots.txt`. It is served under a project path and names the main site as canonical, so crawlers should follow the main site's files.
+- The page is canonical for itself (`https://concrete-sangminlee.github.io/concrete-sangminlee/`), as are `og:url` and the preview image URL. Search engines and Lighthouse reject a canonical that points at a different page.
+- The site publishes no `sitemap.xml` or `robots.txt`: it is served under a project path, where crawlers only read the main site's files.
+- A Content-Security-Policy meta tag allows only the page's own two inline scripts, by SHA-256 hash, which the build computes. Adding or changing an inline script needs no manual step.

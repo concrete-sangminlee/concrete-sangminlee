@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import html
 import json
 import re
@@ -119,6 +121,7 @@ HTML_TEMPLATE = """<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+__CSP_META__
     <title>__PAGE_TITLE__</title>
     <meta name="description" content="__DESCRIPTION__" />
     <meta name="keywords" content="__KEYWORDS__" />
@@ -1153,13 +1156,12 @@ __MODIFIED_META__
         white-space: nowrap;
       }
 
+      /* Movement only: starting from opacity 0 hid the hero from Largest Contentful Paint. */
       @keyframes rise-in {
         from {
-          opacity: 0;
           transform: translateY(22px);
         }
         to {
-          opacity: 1;
           transform: translateY(0);
         }
       }
@@ -1377,11 +1379,11 @@ __MODIFIED_META__
             <div class="cta-row">__CTA_HTML__</div>
           </div>
         </div>
-        <aside class="hero-side">
-          <p class="eyebrow">At a glance</p>
+        <section class="hero-side" aria-labelledby="at-a-glance">
+          <p class="eyebrow" id="at-a-glance">At a glance</p>
           <h2>__HERO_SIDE_HEADING__</h2>
           <div class="metric-grid">__METRIC_HTML__</div>
-        </aside>
+        </section>
       </section>
 
 __PREVIEW_SECTION__
@@ -2642,9 +2644,33 @@ def render_svg_text_block(lines: list[str], x: int, y: int, line_height: int, cl
     return f'<text class="{class_name}" x="{x}" y="{y}">{tspans}</text>'
 
 
+OG_BODY_WIDTH = 42
+OG_BODY_LINES = 3
+
+
+def og_summary(profile: Profile, description: str) -> str:
+    """Text for the link preview body that fits without being cut mid-sentence.
+
+    Uses the intro paragraphs, keeping only the opening clause of a long one
+    (text before its first ": "), and falls back to the meta description.
+    """
+    parts: list[str] = []
+    for paragraph in profile.intro:
+        text = strip_markdown(paragraph).replace(" | ", " \u00b7 ").strip()
+        if not text:
+            continue
+        if len(text) > 60 and ": " in text:
+            text = text.split(": ", 1)[0]
+        parts.append(text.rstrip(".") + ".")
+    summary = " ".join(parts)
+    if not summary or len(summary) > OG_BODY_WIDTH * OG_BODY_LINES - 6:
+        return description
+    return summary
+
+
 def render_og_image(profile: Profile, description: str, tags: list[str], metrics: list[MetricCard], canonical_url: str) -> str:
     title_lines = wrap_svg_lines(profile.title, width=12, max_lines=2)
-    description_lines = wrap_svg_lines(description, width=42, max_lines=3)
+    description_lines = wrap_svg_lines(og_summary(profile, description), width=OG_BODY_WIDTH, max_lines=OG_BODY_LINES)
     chips = tags[:4] or ["academic profile"]
 
     chip_lines: list[str] = []
@@ -3071,15 +3097,19 @@ def build_structured_data(
     links: list[Link],
     tags: list[str],
     generated_at: datetime | None,
+    homepage_url: str | None = None,
 ) -> str:
+    # The page is canonical for itself; the person is identified by their homepage,
+    # which the main site also uses, so search engines can merge the two.
+    homepage_url = homepage_url or canonical_url
     page_id = f"{canonical_url}#webpage"
-    person_id = f"{canonical_url}#person"
+    person_id = f"{homepage_url}#person"
     image_id = f"{canonical_url}#primaryimage"
     website_id = f"{SITE_URL.rstrip('/')}/#website"
     same_as = [
         link.href
         for link in links
-        if link.href.startswith("http") and link.href.rstrip("/") != canonical_url.rstrip("/")
+        if link.href.startswith("http") and link.href.rstrip("/") != homepage_url.rstrip("/")
     ]
     if GITHUB_PROFILE_URL not in same_as:
         same_as.append(GITHUB_PROFILE_URL)
@@ -3121,7 +3151,7 @@ def build_structured_data(
             "@type": "Person",
             "@id": person_id,
             "name": profile.title,
-            "url": canonical_url,
+            "url": homepage_url,
             "description": description,
             "image": {"@id": image_id},
         },
@@ -3226,7 +3256,10 @@ def render_site_artifacts(
     tags = extract_tags(profile)
     description = summarize_description(profile, tags)
     page_title = f"{profile.title} | Research Profile"
-    canonical_url = pick_primary_url(links)
+    # Lighthouse and search engines reject a canonical that points at a different page,
+    # so the page is canonical for itself; the README's Profile Site link is the homepage.
+    homepage_url = pick_primary_url(links)
+    canonical_url = asset_base_url
     og_image_url = urljoin(asset_base_url, OG_RASTER_FILENAME)
     og_image_alt = build_og_image_alt(profile, tags)
     keywords = build_keywords(profile, tags)
@@ -3319,7 +3352,7 @@ def render_site_artifacts(
         profile_last_name = ""
         profile_first_name = profile.title
 
-    og_image = render_og_image(profile, description, tags, metrics, canonical_url)
+    og_image = render_og_image(profile, description, tags, metrics, homepage_url)
     structured_data = build_structured_data(
         profile=profile,
         page_title=page_title,
@@ -3329,6 +3362,7 @@ def render_site_artifacts(
         links=links,
         tags=tags,
         generated_at=built_at,
+        homepage_url=homepage_url,
     )
 
     replacements = {
@@ -3366,6 +3400,7 @@ def render_site_artifacts(
     output = HTML_TEMPLATE
     for token, value in replacements.items():
         output = output.replace(token, value)
+    output = output.replace("__CSP_META__", f'    <meta http-equiv="Content-Security-Policy" content="{build_csp(output)}" />')
 
     favicon_letter = profile.title[0].upper() if profile.title else "?"
     favicon = render_favicon(favicon_letter)
@@ -3378,6 +3413,36 @@ def render_site_artifacts(
         canonical_url=canonical_url,
         og_image_url=og_image_url,
     )
+
+
+INLINE_SCRIPT_RE = re.compile(r"<script>(.*?)</script>", re.DOTALL)
+
+
+def build_csp(page: str) -> str:
+    """A Content Security Policy that allows only this page's own inline scripts.
+
+    Executable inline scripts are allowed by their SHA-256 hash, so any script
+    that README text might smuggle into the page would not run. The JSON-LD
+    block is data, not code, and needs no hash. Styles stay inline, fonts and
+    the favicon are first-party, and images may come from any https origin
+    because README images are external.
+    """
+    hashes = " ".join(
+        "'sha256-" + base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii") + "'"
+        for script in INLINE_SCRIPT_RE.findall(page)
+    )
+    directives = [
+        "default-src 'self'",
+        f"script-src {hashes}" if hashes else "script-src 'none'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' https: data:",
+        "font-src 'self'",
+        "connect-src 'none'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+    ]
+    return "; ".join(directives)
 
 
 def render_favicon(letter: str) -> str:
