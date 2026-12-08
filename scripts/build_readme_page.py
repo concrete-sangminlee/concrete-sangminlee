@@ -98,15 +98,6 @@ class MetricCard:
 
 
 @dataclass
-class PreviewCard:
-    heading: str
-    anchor: str
-    eyebrow: str
-    summary: str
-    meta: str
-
-
-@dataclass
 class SiteArtifacts:
     html: str
     og_image: str
@@ -205,7 +196,6 @@ __MODIFIED_META__
         --white-090: rgba(255, 255, 255, 0.90);
         --white-092: rgba(255, 255, 255, 0.92);
         --hero-main-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 252, 247, 0.72));
-        --preview-card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 253, 249, 0.72));
         --body-bg:
           radial-gradient(circle at top left, rgba(202, 90, 63, 0.12), transparent 28%),
           radial-gradient(circle at 88% 8%, rgba(15, 118, 110, 0.10), transparent 26%),
@@ -248,7 +238,6 @@ __MODIFIED_META__
           --white-090: rgba(26, 51, 48, 0.90);
           --white-092: rgba(26, 51, 48, 0.92);
           --hero-main-bg: linear-gradient(180deg, rgba(26, 51, 48, 0.9), rgba(20, 42, 38, 0.72));
-          --preview-card-bg: linear-gradient(180deg, rgba(26, 51, 48, 0.9), rgba(20, 42, 38, 0.72));
           --body-bg:
             radial-gradient(circle at top left, rgba(224, 112, 80, 0.12), transparent 28%),
             radial-gradient(circle at 88% 8%, rgba(45, 212, 191, 0.10), transparent 26%),
@@ -298,7 +287,6 @@ __MODIFIED_META__
         --white-090: rgba(26, 51, 48, 0.90);
         --white-092: rgba(26, 51, 48, 0.92);
         --hero-main-bg: linear-gradient(180deg, rgba(26, 51, 48, 0.9), rgba(20, 42, 38, 0.72));
-        --preview-card-bg: linear-gradient(180deg, rgba(26, 51, 48, 0.9), rgba(20, 42, 38, 0.72));
         --body-bg:
           radial-gradient(circle at top left, rgba(224, 112, 80, 0.12), transparent 28%),
           radial-gradient(circle at 88% 8%, rgba(45, 212, 191, 0.10), transparent 26%),
@@ -376,7 +364,6 @@ __MODIFIED_META__
 
       .hero-main,
       .hero-side,
-      .preview-card,
       .section-card {
         animation: rise-in 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
       }
@@ -418,7 +405,6 @@ __MODIFIED_META__
       }
 
       .eyebrow,
-      .preview-kicker,
       .section-label,
       .footer-note {
         margin: 0;
@@ -592,8 +578,6 @@ __MODIFIED_META__
 
       .button:hover,
       .button:focus-visible,
-      .preview-card:hover,
-      .preview-card:focus-visible,
       .nav a:hover,
       .nav a:focus-visible,
       .link-card:hover,
@@ -682,63 +666,32 @@ __MODIFIED_META__
         line-height: 1.55;
       }
 
-      .preview-wrap {
-        margin-top: 22px;
-      }
-
-      .preview-grid {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 16px;
-      }
-
-      .preview-grid > * {
-        flex: 1 1 260px;
-      }
-
-      .preview-card {
-        display: grid;
-        gap: 12px;
-        min-height: 100%;
-        padding: 22px;
-        border: 1px solid var(--line);
-        border-radius: 28px;
-        background: var(--preview-card-bg);
-        box-shadow: var(--shadow-md);
-        text-decoration: none;
-      }
-
-      .preview-card:nth-child(2),
       .section-card:nth-child(2) {
         animation-delay: 90ms;
       }
 
-      .preview-card:nth-child(3),
       .section-card:nth-child(3) {
         animation-delay: 140ms;
       }
 
-      .preview-card strong {
-        font-family: "Fraunces", serif;
-        font-size: 1.5rem;
-        line-height: 1.08;
-        letter-spacing: -0.03em;
+      .hero-latest {
+        margin: 18px 0 0;
+        color: rgba(248, 242, 234, 0.82);
+        font-size: 0.92rem;
+        line-height: 1.6;
       }
 
-      .preview-card p {
-        margin: 0;
-        color: var(--muted);
-        line-height: 1.72;
+      .hero-latest a {
+        color: #f8f2ea;
       }
 
-      .preview-meta {
-        color: var(--ink);
-        font-size: 0.84rem;
-        font-weight: 700;
-      }
-
-      .preview-card .preview-kicker {
-        color: var(--accent-text);
+      .hero-latest-label {
+        margin-right: 6px;
+        color: #f3cab7;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
       }
 
       .nav-wrap {
@@ -1190,14 +1143,9 @@ __MODIFIED_META__
 
         .hero-main,
         .hero-side,
-        .section-card,
-        .preview-card {
+        .section-card {
           padding: 20px;
           border-radius: 24px;
-        }
-
-        .preview-grid > * {
-          flex-basis: 100%;
         }
 
         .hero-title {
@@ -1298,7 +1246,7 @@ __MODIFIED_META__
 
         .hero { grid-template-columns: 1fr; }
 
-        .hero-main, .hero-side, .section-card, .preview-card {
+        .hero-main, .hero-side, .section-card {
           backdrop-filter: none;
           box-shadow: none;
           background: #fff;
@@ -1317,6 +1265,8 @@ __MODIFIED_META__
         .hero-side .eyebrow { color: #666; }
         .hero-side .eyebrow::before { background: #999; }
         .hero-side h2 { color: #000; }
+        .hero-latest, .hero-latest a { color: #000; }
+        .hero-latest-label { color: #555; }
         .metric-card { background: #eee; color: #000; }
         .metric-card small { color: #555; }
 
@@ -1327,8 +1277,6 @@ __MODIFIED_META__
         .section-card.section-span-5 {
           margin-bottom: 16pt;
         }
-
-        .preview-grid { grid-template-columns: 1fr; }
 
         .link-card {
           background: #f5f5f5;
@@ -1346,9 +1294,9 @@ __MODIFIED_META__
           word-break: break-all;
         }
         .image-link::after, .nav a::after, .button::after,
-        .preview-card::after, .link-card a::after { content: none; }
+        .link-card a::after { content: none; }
 
-        .nav-wrap, .preview-wrap, .cta-row, .tag-list, .theme-toggle {
+        .nav-wrap, .cta-row, .tag-list, .theme-toggle {
           display: none;
         }
 
@@ -1382,11 +1330,9 @@ __MODIFIED_META__
         <section class="hero-side" aria-labelledby="at-a-glance">
           <p class="eyebrow" id="at-a-glance">At a glance</p>
           <h2>__HERO_SIDE_HEADING__</h2>
-          <div class="metric-grid">__METRIC_HTML__</div>
+          <div class="metric-grid">__METRIC_HTML__</div>__LATEST_HTML__
         </section>
       </section>
-
-__PREVIEW_SECTION__
 
 __NAV_SECTION__
 
@@ -2107,35 +2053,6 @@ def count_intro_badges(profile: Profile) -> int:
     return count
 
 
-def summarize_section(section: Section, limit: int = 150) -> str:
-    fragments: list[str] = []
-    for block in section.blocks:
-        if block.kind == "subheading":
-            continue
-        if block.table_data and len(block.table_data) > 1:
-            data_rows = block.table_data[1:]
-            content_col = len(block.table_data[0]) - 1
-            for row in data_rows[:2]:
-                if content_col < len(row):
-                    cell = strip_markdown(row[content_col]).strip()
-                    if cell:
-                        fragments.append(cell)
-        elif block.kind in {"paragraph", "quote"}:
-            for item in block.items:
-                if is_media_only_text(item):
-                    continue
-                cleaned = strip_markdown(item).strip()
-                if cleaned:
-                    fragments.append(cleaned)
-        elif block.kind in {"list", "ordered_list"}:
-            fragments.extend(strip_markdown(item) for item in block.items[:2])
-        if fragments:
-            break
-    if not fragments:
-        fragments.append(section.heading)
-    return truncate(" / ".join(fragment for fragment in fragments if fragment), limit)
-
-
 def count_items_for_sections(profile: Profile, keywords: tuple[str, ...]) -> int:
     count = 0
     for section in profile.sections:
@@ -2208,25 +2125,74 @@ def build_metric_cards(profile: Profile, links: list[Link], tags: list[str]) -> 
     ]
 
 
-def build_preview_cards(profile: Profile, limit: int = 3) -> list[PreviewCard]:
-    previews: list[PreviewCard] = []
+YEAR_CELL_RE = re.compile(r"^(\d{4})$")
+PUBLICATION_HEADING_TOKENS = ("publication", "paper")
+PATENT_HEADING_TOKENS = ("patent",)
+OUTPUT_METRIC_LIMIT = 3
+
+
+def year_span(years: list[int]) -> str:
+    if not years:
+        return ""
+    low, high = min(years), max(years)
+    return str(low) if low == high else f"{low}-{high}"
+
+
+def build_output_metrics(profile: Profile) -> list[MetricCard]:
+    """Counts of what the profile lists: one card per publication table, then patents.
+
+    A publication section split into "### Journal Articles" and "### Selected
+    Conference Papers" gives one card each, labelled by the subheading without
+    "Selected", with the span of years in its Year column. Patents count their
+    paragraphs and read years from the Granted_YYYY badges.
+    """
+    cards: list[MetricCard] = []
     for section in profile.sections:
-        if is_link_section(section):
-            continue
-        count = section_item_count(section)
-        meta = f"{count} items" if count else "Narrative"
-        previews.append(
-            PreviewCard(
-                heading=section.heading,
-                anchor=section.anchor,
-                eyebrow=section_label(len(previews) + 1, section),
-                summary=summarize_section(section),
-                meta=meta,
-            )
-        )
-        if len(previews) >= limit:
-            break
-    return previews
+        heading = section.heading.lower()
+        if heading_has(heading, PUBLICATION_HEADING_TOKENS):
+            label = section.heading
+            for block in section.blocks:
+                if block.kind == "subheading":
+                    label = block.items[0]
+                    continue
+                if not block.table_data or len(block.table_data) < 2:
+                    continue
+                rows = block.table_data[1:]
+                years = [
+                    int(cell)
+                    for row in rows
+                    for cell in (strip_markdown(row[0]).strip(),)
+                    if YEAR_CELL_RE.match(cell)
+                ]
+                name = re.sub(r"^selected\s+", "", strip_markdown(label).strip(), flags=re.IGNORECASE)
+                cards.append(MetricCard(value=str(len(rows)), label=name, detail=year_span(years)))
+        elif heading_has(heading, PATENT_HEADING_TOKENS):
+            count = section_item_count(section)
+            if not count:
+                continue
+            years = [
+                int(year)
+                for block in section.blocks
+                for item in block.items
+                for year in PATENT_BADGE_YEAR_RE.findall(item)
+            ]
+            span = year_span(years)
+            cards.append(MetricCard(
+                value=str(count),
+                label=section.heading if count > 1 else section.heading.rstrip("s"),
+                detail=f"Granted {span}" if span else "",
+            ))
+    return cards[:OUTPUT_METRIC_LIMIT]
+
+
+def latest_news_item(profile: Profile) -> str | None:
+    """The first News item, which the README keeps newest first."""
+    for section in profile.sections:
+        if heading_has(section.heading.lower(), NEWS_HEADING_TOKENS):
+            for block in section.blocks:
+                if block.kind in {"list", "ordered_list"} and block.items:
+                    return block.items[0]
+    return None
 
 
 def collect_knows_about(profile: Profile, tags: list[str]) -> list[str]:
@@ -2617,24 +2583,6 @@ def render_metric_cards(metrics: list[MetricCard]) -> str:
     )
 
 
-def render_preview_cards(previews: list[PreviewCard]) -> str:
-    if not previews:
-        return ""
-
-    return "".join(
-        textwrap.dedent(
-            f"""
-            <a class="preview-card" href="#{html.escape(preview.anchor)}">
-              <p class="preview-kicker">{html.escape(preview.eyebrow)}</p>
-              <strong>{html.escape(preview.heading)}</strong>
-              <p>{html.escape(preview.summary)}</p>
-              <span class="preview-meta">{html.escape(preview.meta)}</span>
-            </a>"""
-        ).strip()
-        for preview in previews
-    )
-
-
 def wrap_svg_lines(text: str, width: int, *, max_lines: int | None = None) -> list[str]:
     lines = textwrap.wrap(strip_markdown(text), width=width)
     if not lines:
@@ -2702,7 +2650,8 @@ def render_og_image(profile: Profile, description: str, tags: list[str], metrics
     row_limit = 760
     for chip in chips:
         label = truncate(strip_markdown(chip), 30)
-        width = max(132, min(270, 44 + len(label) * 8))
+        # About 10.5px per character of 18px bold text, plus 18px padding on each side.
+        width = max(120, min(360, 36 + round(len(label) * 10.5)))
         if x + width > row_limit:
             x = 72
             y += 56
@@ -3292,8 +3241,8 @@ def render_site_artifacts(
     else:
         generated_label = ""
         build_stamp_html = ""
-    metrics = build_metric_cards(profile, links, tags)
-    previews = build_preview_cards(profile)
+    output_metrics = build_output_metrics(profile)
+    metrics = output_metrics or build_metric_cards(profile, links, tags)
 
     cta_hrefs = {link.href for link in links[:5]}
 
@@ -3329,7 +3278,6 @@ def render_site_artifacts(
         f'<a href="#{section.anchor}">{html.escape(section.heading)}</a>'
         for section in profile.sections
     )
-    preview_html = render_preview_cards(previews)
     metric_html = render_metric_cards(metrics)
     section_html = textwrap.indent(
         "\n".join(
@@ -3341,17 +3289,9 @@ def render_site_artifacts(
         "        ",
     )
 
-    preview_section_html = ""
     nav_section_html = ""
     content_section_html = ""
     if profile.sections:
-        preview_section_html = textwrap.dedent(
-            f"""
-            <section class="preview-wrap">
-              <div class="preview-grid">{preview_html}</div>
-            </section>
-            """
-        ).strip()
         nav_section_html = f'<div class="nav-wrap"><nav class="nav" aria-label="Section navigation">{nav_html}</nav></div>'
         content_section_html = textwrap.dedent(
             f"""
@@ -3361,7 +3301,14 @@ def render_site_artifacts(
             """
         ).strip()
 
-    if tags:
+    latest = latest_news_item(profile)
+    latest_html = ""
+    if latest:
+        latest_html = f'\n          <p class="hero-latest"><span class="hero-latest-label">Latest</span> {render_inline(latest)}</p>'
+
+    if output_metrics:
+        hero_side_heading = "Research outputs"
+    elif tags:
         # A no-break space keeps each separator on the line of the theme before it.
         hero_side_heading = "\u00a0· ".join(tags[:4])
     else:
@@ -3408,7 +3355,7 @@ def render_site_artifacts(
         "__TAG_HTML__": tag_html,
         "__CTA_HTML__": cta_html,
         "__METRIC_HTML__": metric_html,
-        "__PREVIEW_SECTION__": preview_section_html,
+        "__LATEST_HTML__": latest_html,
         "__NAV_SECTION__": nav_section_html,
         "__CONTENT_SECTION__": content_section_html,
         "__GENERATED_AT__": generated_label,

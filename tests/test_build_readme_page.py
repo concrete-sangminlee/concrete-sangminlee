@@ -112,8 +112,9 @@ class BuildReadmePageTests(unittest.TestCase):
         self.assertIn('<meta property="og:image:type" content="image/png" />', output)
         self.assertNotIn("og-preview.svg", output)
         self.assertIn('"ProfilePage"', output)
-        self.assertIn("preview-grid", output)
+        # Without publication or patent sections the hero falls back to profile-level counts.
         self.assertIn("Research Themes", output)
+        self.assertNotIn("preview-card", output)
         self.assertIn("Featured Work", output)
         self.assertIn("2026-03-15 09:00 UTC", output)
         self.assertNotIn("marked.min.js", output)
@@ -484,28 +485,6 @@ Applied researcher.
         first_line = artifacts.og_image.split("\n", 1)[0]
         self.assertTrue(first_line.startswith("<svg "),
                         f"SVG should start at column 0, got: {first_line!r}")
-
-    def test_summarize_section_uses_table_content_not_trailing_paragraph(self) -> None:
-        md = """# Jane Doe
-
-Researcher.
-
-## Publications
-
-### Journal Articles
-
-| Year | Publication |
-|------|-------------|
-| 2025 | First real publication title |
-| 2024 | Second publication |
-
-[See full list on Scholar](https://scholar.google.com/x)
-"""
-        profile = MODULE.parse_profile(md)
-        section = next(s for s in profile.sections if s.heading == "Publications")
-        summary = MODULE.summarize_section(section)
-        self.assertIn("First real publication title", summary)
-        self.assertNotIn("Scholar", summary)
 
     def test_research_projects_parsed_into_schema_org_entities(self) -> None:
         md = """# Jane Doe
@@ -1171,9 +1150,56 @@ Applied researcher.
         self.assertTrue(cut.endswith("..."))
         self.assertNotIn("....", cut)
 
+    def test_hero_counts_the_listed_outputs(self) -> None:
+        md = """# Jane Doe
+
+Researcher.
+
+## News
+- **2026**: [Paper A](https://doi.org/10.1/a) published at *Venue*.
+- **2025**: Older news.
+
+## Publications
+
+### Journal Articles
+
+| Year | Publication |
+|:----:|-------------|
+| 2025 | **J. Doe**. "Paper B." *J. One* 1(1). |
+| 2023 | **J. Doe**. "Paper C." *J. Two* 2(2). |
+
+### Selected Conference Papers
+
+| Year | Publication |
+|:----:|-------------|
+| 2026 | **J. Doe**. "Paper A." *Venue*. |
+
+[Full list](https://scholar.google.com)
+
+## Patents
+
+![KR 1, granted 2023](https://img.shields.io/badge/KR_1-Granted_2023-0f766e) **Patent one** [[Link](https://example.com/1)]
+
+![KR 2, granted 2021](https://img.shields.io/badge/KR_2-Granted_2021-0f766e) **Patent two** [[Link](https://example.com/2)]
+"""
+        profile = MODULE.parse_profile(md)
+        cards = [(card.value, card.label, card.detail) for card in MODULE.build_output_metrics(profile)]
+        self.assertEqual(cards, [
+            ("2", "Journal Articles", "2023-2025"),
+            ("1", "Conference Papers", "2026"),
+            ("2", "Patents", "Granted 2021-2023"),
+        ])
+        output = MODULE.render_site(md, generated_at=FIXED_AT)
+        side = output[output.index('<section class="hero-side"'):output.index("</section>", output.index('<section class="hero-side"'))]
+        self.assertIn("<h2>Research outputs</h2>", side)
+        self.assertIn('<span class="hero-latest-label">Latest</span> <strong>2026</strong>: <a href="https://doi.org/10.1/a"', side)
+        # Sections are not repeated as truncated preview cards above themselves.
+        self.assertNotIn("preview-card", output)
+        self.assertNotIn("...", side)
+
     def test_card_grids_let_a_last_odd_card_fill_its_row(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
-        for selector in (".stack-grid{", ".signal-grid{", ".preview-grid{"):
+        for selector in (".stack-grid{", ".signal-grid{"):
             rule = output[output.index(selector):]
             rule = rule[: rule.index("}")]
             self.assertIn("flex-wrap:wrap", rule, selector)
