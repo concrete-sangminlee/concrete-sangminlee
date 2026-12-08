@@ -1,6 +1,6 @@
 <div align="center">
 
-# Sang Min Lee
+# Sang Min Lee (이상민)
 
 **Ph.D. Candidate in AI | Seoul National University**
 

@@ -33,8 +33,9 @@ REPO_URL = "https://github.com/concrete-sangminlee/concrete-sangminlee"
 # The README is this account's profile README, so its owner is the profile's person.
 GITHUB_PROFILE_URL = REPO_URL.rsplit("/", 1)[0]
 SITE_URL = "https://concrete-sangminlee.github.io/"
-# Where this repository's Pages build is served. The canonical URL follows the
-# README's "Profile Site" link, but generated assets only exist here.
+# Where this repository's Pages build is served: the page's canonical URL and
+# the base for its generated assets. The README's "Profile Site" link is the
+# person's homepage in the structured data.
 PAGES_URL = "https://concrete-sangminlee.github.io/concrete-sangminlee/"
 SITE_LOCALE = "en_US"
 THEME_COLOR = "#102522"
@@ -82,6 +83,7 @@ class Profile:
     intro_blocks: list[Block]
     sections: list[Section]
     footer_blocks: list[Block] = field(default_factory=list)
+    alternate_name: str = ""
 
 
 @dataclass
@@ -435,6 +437,17 @@ __MODIFIED_META__
         font-size: clamp(3.1rem, 7vw, 5.8rem);
         line-height: 0.92;
         letter-spacing: -0.06em;
+      }
+
+      .hero-alt-name {
+        display: block;
+        margin-top: 12px;
+        font-family: "Manrope", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+        font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: 0.04em;
+        color: var(--muted);
       }
 
       .hero-copy {
@@ -1338,7 +1351,7 @@ __MODIFIED_META__
           </button>
           <div class="hero-copy">
             <p class="eyebrow">Academic Researcher</p>
-            <h1 class="hero-title">__TITLE__</h1>
+            <h1 class="hero-title">__TITLE____ALT_NAME_HTML__</h1>
             <div class="hero-intro">__INTRO_HTML__</div>
             <div class="tag-list">__TAG_HTML__</div>
             <div class="cta-row">__CTA_HTML__</div>
@@ -1648,14 +1661,24 @@ def parse_blocks(lines: list[str]) -> list[Block]:
     return blocks
 
 
+# "# Sang Min Lee (\uc774\uc0c1\ubbfc)": the name in parentheses is another form of the
+# name, shown beside it on the site and listed as alternateName.
+TITLE_ALT_RE = re.compile(r"^(?P<name>[^()]+?)\s*\((?P<alt>[^()]+)\)$")
+HANGUL_RE = re.compile(r"[\uac00-\ud7a3]")
+
+
 def parse_profile(markdown: str) -> Profile:
     lines = [line.rstrip() for line in markdown.strip().splitlines()]
     title = "Profile"
+    alternate_name = ""
     body_start = 0
 
     for index, line in enumerate(lines):
         if line.startswith("# "):
             title = line[2:].strip()
+            match = TITLE_ALT_RE.match(title)
+            if match:
+                title, alternate_name = match.group("name").strip(), match.group("alt").strip()
             body_start = index + 1
             break
 
@@ -1739,6 +1762,7 @@ def parse_profile(markdown: str) -> Profile:
         intro_blocks=intro_blocks,
         sections=sections,
         footer_blocks=parse_blocks(footer_lines),
+        alternate_name=alternate_name,
     )
 
 
@@ -3149,6 +3173,8 @@ def build_structured_data(
     ]
 
     person = graph[-1]
+    if profile.alternate_name:
+        person["alternateName"] = [profile.alternate_name]
     name_parts = profile.title.split()
     if len(name_parts) >= 2:
         person["familyName"] = name_parts[-1]
@@ -3334,6 +3360,11 @@ def render_site_artifacts(
     else:
         hero_side_heading = page_title
 
+    alt_name_html = ""
+    if profile.alternate_name:
+        lang = ' lang="ko"' if HANGUL_RE.search(profile.alternate_name) else ""
+        alt_name_html = f' <span class="hero-alt-name"{lang}>{html.escape(profile.alternate_name)}</span>'
+
     name_parts = profile.title.split()
     if len(name_parts) >= 2:
         profile_last_name = name_parts[-1]
@@ -3358,6 +3389,7 @@ def render_site_artifacts(
     replacements = {
         "__PAGE_TITLE__": html.escape(page_title),
         "__TITLE__": html.escape(profile.title),
+        "__ALT_NAME_HTML__": alt_name_html,
         "__DESCRIPTION__": html.escape(description, quote=True),
         "__KEYWORDS__": html.escape(keywords, quote=True),
         "__THEME_COLOR__": THEME_COLOR,
