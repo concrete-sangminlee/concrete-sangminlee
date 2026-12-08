@@ -19,7 +19,7 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 - Keep this exact shape: authors, the title in straight double quotes ending with a period, the venue in `*italics*`, then volume(issue) for journals. `make check` fails on a row in another shape, because the site would leave it out of its structured data.
 - Keep rows newest first; `make check` fails otherwise.
 - Write titles as they were published, in sentence case.
-- Write the advisor as `T. H.-K. Kang` in journal articles and `T. Kang` in conference proceedings, matching how he publishes in each.
+- Write the advisor as `T. H.-K. Kang` in journal articles and `T. Kang` in conference proceedings, matching how he publishes in each. The site's structured data treats both forms as one person (`AUTHOR_ALIASES` in `scripts/build_readme_page.py`); add a line there if another co-author's name differs between papers.
 - Link `https://doi.org/<doi>` when the DOI resolves there. If it does not resolve yet, link the publisher's own `/doi/` page instead. The DOI check reports when the DOI starts resolving, so you can switch the link.
 
 **Update News.** Keep about three items, each starting with the year in bold, and link the paper when there is one. The newest item is also shown as "Latest" at the top of the site, so keep it first.
