@@ -32,6 +32,8 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 
 **Keep the "Profile Site" badge.** Its link is the person's homepage in the site's structured data (Person `url` and `@id`, shared with the main site so search engines can merge them). `make lint` fails if it is renamed or removed.
 
+**Name.** The title line is `# Sang Min Lee (이상민)`. The name in parentheses is shown under the English name on the site and listed as an alternate name in the structured data; page titles and the link preview use the English name.
+
 **Style.** No em dashes or en dashes anywhere in the README.
 
 ## Checks

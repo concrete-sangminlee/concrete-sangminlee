@@ -1150,6 +1150,21 @@ Applied researcher.
         self.assertTrue(cut.endswith("..."))
         self.assertNotIn("....", cut)
 
+    def test_name_in_parentheses_is_an_alternate_name(self) -> None:
+        md = "# Jane Doe (\uc81c\uc778)\n\nResearcher.\n"
+        profile = MODULE.parse_profile(md)
+        self.assertEqual(profile.title, "Jane Doe")
+        self.assertEqual(profile.alternate_name, "\uc81c\uc778")
+        artifacts = MODULE.render_site_artifacts(md, generated_at=FIXED_AT)
+        self.assertIn('<h1 class="hero-title">Jane Doe <span class="hero-alt-name" lang="ko">\uc81c\uc778</span></h1>', artifacts.html)
+        self.assertIn("<title>Jane Doe | Research Profile</title>", artifacts.html)
+        data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', artifacts.html, re.S).group(1))
+        person = next(node for node in data["@graph"] if node.get("@type") == "Person" and node.get("name") == "Jane Doe")
+        self.assertEqual(person["alternateName"], ["\uc81c\uc778"])
+        self.assertEqual(person["familyName"], "Doe")
+        plain = MODULE.parse_profile("# Jane Doe\n\nResearcher.\n")
+        self.assertEqual(plain.alternate_name, "")
+
     def test_advisor_is_one_person_across_name_forms(self) -> None:
         artifacts = MODULE.render_site_artifacts(MODULE.README_PATH.read_text(encoding="utf-8"), generated_at=FIXED_AT)
         data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', artifacts.html, re.S).group(1))
