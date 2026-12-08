@@ -2870,6 +2870,12 @@ DOI_VALUE_RE = re.compile(r"\b(10\.\d{4,9}/[^\s?#]+)")
 CONFERENCE_TOKENS = ("conference", "congress", "proceedings", "symposium", "workshop")
 
 
+# Co-authors whose name is written differently by venue, mapped to one form so
+# the structured data shows one person. The advisor publishes as "Thomas Kang"
+# in conference proceedings and "Thomas H.-K. Kang" in journals.
+AUTHOR_ALIASES: dict[str, str] = {"T. Kang": "T. H.-K. Kang"}
+
+
 def parse_authors(authors_str: str, person_id: str) -> list[dict[str, object]]:
     parsed: list[dict[str, object]] = []
     for raw in authors_str.split(","):
@@ -3204,16 +3210,17 @@ def build_structured_data(
                     new_authors.append(author)
                     continue
                 if isinstance(author, dict) and author.get("@type") == "Person" and "name" in author:
-                    name = str(author["name"])
+                    written = str(author["name"])
+                    name = AUTHOR_ALIASES.get(written, written)
                     if name not in co_author_ids:
                         slug = slugify(name) or f"co-author-{len(co_author_ids) + 1}"
                         cid = f"{base}#person-{slug}"
                         co_author_ids[name] = cid
-                        co_author_entities.append({
-                            "@type": "Person",
-                            "@id": cid,
-                            "name": name,
-                        })
+                        entity: dict[str, object] = {"@type": "Person", "@id": cid, "name": name}
+                        aliases = sorted(alias for alias, target in AUTHOR_ALIASES.items() if target == name)
+                        if aliases:
+                            entity["alternateName"] = aliases
+                        co_author_entities.append(entity)
                     new_authors.append({"@id": co_author_ids[name]})
                 else:
                     new_authors.append(author)

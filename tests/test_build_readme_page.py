@@ -1150,6 +1150,17 @@ Applied researcher.
         self.assertTrue(cut.endswith("..."))
         self.assertNotIn("....", cut)
 
+    def test_advisor_is_one_person_across_name_forms(self) -> None:
+        artifacts = MODULE.render_site_artifacts(MODULE.README_PATH.read_text(encoding="utf-8"), generated_at=FIXED_AT)
+        data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', artifacts.html, re.S).group(1))
+        kangs = [node for node in data["@graph"] if node.get("@type") == "Person" and "Kang" in node.get("name", "")]
+        self.assertEqual(len(kangs), 1, kangs)
+        self.assertEqual(kangs[0]["name"], "T. H.-K. Kang")
+        self.assertEqual(kangs[0]["alternateName"], ["T. Kang"])
+        papers = [node for node in data["@graph"] if node.get("@type") == "ScholarlyArticle"]
+        with_kang = [paper for paper in papers if {"@id": kangs[0]["@id"]} in paper["author"]]
+        self.assertEqual(len(with_kang), len(papers))
+
     def test_theme_toggle_sits_in_the_hero_not_over_content(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
         hero_main = output[output.index('<div class="hero-main">'):output.index('<div class="hero-copy">')]
