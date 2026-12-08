@@ -442,6 +442,11 @@ __MODIFIED_META__
         z-index: 1;
       }
 
+      /* Keeps the label's line clear of the theme toggle in the corner. */
+      .hero-copy > .eyebrow {
+        padding-right: 56px;
+      }
+
       .hero-intro {
         max-width: 54rem;
         margin-top: 18px;
@@ -1025,11 +1030,12 @@ __MODIFIED_META__
         outline-offset: 2px;
       }
 
+      /* In the hero's corner rather than floating, where it covered text while scrolling. */
       .theme-toggle {
-        position: fixed;
-        bottom: 24px;
+        position: absolute;
+        top: 24px;
         right: 24px;
-        z-index: 100;
+        z-index: 2;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -1139,6 +1145,13 @@ __MODIFIED_META__
         .page {
           width: min(100vw - 18px, 1160px);
           padding: 14px 0 34px;
+        }
+
+        .theme-toggle {
+          top: 14px;
+          right: 14px;
+          width: 44px;
+          height: 44px;
         }
 
         .hero-main,
@@ -1319,6 +1332,10 @@ __MODIFIED_META__
     <main id="main-content">
       <section class="hero">
         <div class="hero-main">
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false">
+            <svg class="theme-toggle-sun" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg class="theme-toggle-moon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
           <div class="hero-copy">
             <p class="eyebrow">Academic Researcher</p>
             <h1 class="hero-title">__TITLE__</h1>
@@ -1339,10 +1356,6 @@ __NAV_SECTION__
 __CONTENT_SECTION__
     </main>
 
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false">
-        <svg class="theme-toggle-sun" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        <svg class="theme-toggle-moon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-      </button>
       <footer class="footer">__FOOTER_CONTACT_HTML__
         <span>Maintained in <a href="__REPO_URL__" target="_blank" rel="noreferrer">the profile repository</a> and published as static output.</span>__BUILD_STAMP_HTML__
       </footer>
