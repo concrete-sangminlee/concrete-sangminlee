@@ -1150,6 +1150,15 @@ Applied researcher.
         self.assertTrue(cut.endswith("..."))
         self.assertNotIn("....", cut)
 
+    def test_theme_toggle_sits_in_the_hero_not_over_content(self) -> None:
+        output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
+        hero_main = output[output.index('<div class="hero-main">'):output.index('<div class="hero-copy">')]
+        self.assertIn('id="theme-toggle"', hero_main)
+        rule = output[output.index(".theme-toggle{"):]
+        rule = rule[: rule.index("}")]
+        self.assertIn("position:absolute", rule)
+        self.assertNotIn("position:fixed", rule)
+
     def test_hero_counts_the_listed_outputs(self) -> None:
         md = """# Jane Doe
 
