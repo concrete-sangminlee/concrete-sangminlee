@@ -22,7 +22,9 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 - Write the advisor as `T. H.-K. Kang` in journal articles and `T. Kang` in conference proceedings, matching how he publishes in each.
 - Link `https://doi.org/<doi>` when the DOI resolves there. If it does not resolve yet, link the publisher's own `/doi/` page instead. The DOI check reports when the DOI starts resolving, so you can switch the link.
 
-**Update News.** Keep about three items, each starting with the year in bold, and link the paper when there is one.
+**Update News.** Keep about three items, each starting with the year in bold, and link the paper when there is one. The newest item is also shown as "Latest" at the top of the site, so keep it first.
+
+**Counts at the top of the site.** The site's "At a glance" panel counts the rows of each publication table (labelled by its `###` subheading, without "Selected") and the patents, with their year spans. They update by themselves when rows are added.
 
 **Edit research areas.** Use `- **Area**: description`. The bold label becomes a tag on the site and a card in the Research section.
 
