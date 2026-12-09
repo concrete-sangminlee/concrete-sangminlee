@@ -7,6 +7,22 @@
 
 The main academic site at https://concrete-sangminlee.github.io/ is built from a different repository, `concrete-sangminlee.github.io`, and is not updated from here.
 
+## Repository layout
+
+| Path | What it is |
+|------|------------|
+| `README.md` | The profile itself: shown on GitHub and the only content source for the site |
+| `scripts/build_readme_page.py` | Builds `docs/` (page, preview image, favicon, fonts) from the README |
+| `scripts/lint_readme.py` | `make lint`: checks the README keeps the shapes the site relies on |
+| `scripts/check_site.py` | `make site-check`: checks the built page |
+| `scripts/check_dois.py` | `make check-dois`: looks up the README's DOIs at doi.org |
+| `scripts/render_og_png.py` | Rasterizes the link preview SVG to PNG with Chrome |
+| `tests/` | Unit tests for every script (`make test`) |
+| `assets/fonts/` | Self-hosted Fraunces and Manrope subsets with their licenses |
+| `.github/workflows/` | Validate (pull requests and `main`), Deploy (`main`), DOI check (weekly) |
+| `.github/dependabot.yml` | Monthly grouped updates for the workflows' actions |
+| `vercel.json` | Turns off Vercel's automatic deployments for this repository; the site is served by GitHub Pages only |
+
 ## Common edits
 
 **Add a publication.** Add a row at the top of the matching table (Journal Articles or Selected Conference Papers), newest first:

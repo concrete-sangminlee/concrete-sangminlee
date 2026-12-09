@@ -2888,7 +2888,6 @@ PUBLICATION_RE = re.compile(
 )
 DOI_LINK_RE = re.compile(r'\[\[DOI\]\(([^)]+)\)\]')
 VOLUME_ISSUE_RE = re.compile(r"^(\d+)\s*\(\s*(\d+)\s*\)$")
-DOI_PREFIX = "https://doi.org/"
 # DOIs also appear inside publisher URLs such as https://ascelibrary.org/doi/10.1061/...
 DOI_VALUE_RE = re.compile(r"\b(10\.\d{4,9}/[^\s?#]+)")
 CONFERENCE_TOKENS = ("conference", "congress", "proceedings", "symposium", "workshop")
