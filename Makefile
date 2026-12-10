@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: lint build site-check preview-image test check check-dois
+.PHONY: lint build site-check preview-image test check check-dois check-repos check-links
 
 # Fails when README.md drifts from the shapes the site and structured data rely on.
 lint:
@@ -25,3 +25,10 @@ check: lint build site-check test
 # Needs network access to doi.org; not part of `check`.
 check-dois:
 	$(PYTHON) scripts/check_dois.py
+
+# Needs network access to api.github.com; set GITHUB_TOKEN to raise the rate limit. Not part of `check`.
+check-repos:
+	$(PYTHON) scripts/check_repo_links.py
+
+# Both online checks, as the weekly workflow runs them.
+check-links: check-dois check-repos

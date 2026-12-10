@@ -16,10 +16,11 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 | `scripts/lint_readme.py` | `make lint`: checks the README keeps the shapes the site relies on |
 | `scripts/check_site.py` | `make site-check`: checks the built page |
 | `scripts/check_dois.py` | `make check-dois`: looks up the README's DOIs at doi.org |
+| `scripts/check_repo_links.py` | `make check-repos`: checks the GitHub repositories the README links are public |
 | `scripts/render_og_png.py` | Rasterizes the link preview SVG to PNG with Chrome |
 | `tests/` | Unit tests for every script (`make test`) |
 | `assets/fonts/` | Self-hosted Fraunces and Manrope subsets with their licenses |
-| `.github/workflows/` | Validate (pull requests and `main`), Deploy (`main`), DOI check (weekly) |
+| `.github/workflows/` | Validate (pull requests and `main`), Deploy (`main`), README link check (weekly) |
 | `.github/dependabot.yml` | Monthly grouped updates for the workflows' actions |
 | `vercel.json` | Turns off Vercel's automatic deployments for this repository; the site is served by GitHub Pages only |
 
@@ -61,15 +62,19 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 | `make check` | Lints `README.md` (`make lint`), builds the site into `docs/`, checks the built page (`make site-check`), and runs the unit tests. | Every pull request and every push to `main`, on Python 3.13 and 3.11 |
 | `make site-check` | Reads the built `docs/index.html` the way a browser and a search engine do. See below. | Inside `make check`, and again with `--require-preview-png` after the PNG preview is rendered |
 | `make preview-image` | Builds the site, then rasterizes `docs/og-preview.svg` to `docs/og-preview.png` with a local Chrome or Chromium. Without a browser it prints a notice and skips the image. | CI runs `scripts/render_og_png.py --require` on every pull request and before every deploy, and fails if the image cannot be made |
-| `make check-dois` | Looks up every DOI linked from the README at doi.org. It needs network access. | Pull requests that touch `README.md` or `scripts/check_dois.py`, every Monday at 03:17 UTC, and on demand from the Actions tab |
+| `make check-dois` | Looks up every DOI linked from the README at doi.org. It needs network access. | Pull requests that touch `README.md` or the link checks, every Monday at 03:17 UTC, and on demand from the Actions tab |
+| `make check-repos` | Asks the GitHub API about every `https://github.com/<owner>/<repo>` link in the README. It needs network access; set `GITHUB_TOKEN` to raise the rate limit. | With `make check-dois`, in the same workflow |
+| `make check-links` | Runs `make check-dois` and `make check-repos`. | |
 
 `make check-dois` fails when a `https://doi.org/` link is not registered, because that link shows "DOI Not Found" to visitors, and when the title registered for a DOI is clearly a different paper from the README row's title, which catches typos that land on another registered DOI. A smaller title difference is only a warning. If doi.org cannot be reached, it warns instead of failing.
+
+`make check-repos` fails when a linked repository is missing or private, because visitors who click the link see GitHub's 404 page. A renamed repository is a warning that names the new link, since GitHub still redirects the old one, and an archived repository is a notice. If the GitHub API cannot be reached or rate-limits the check, it warns instead of failing.
 
 `make site-check` fails when the finished page stops holding together: a missing language, title or h1, a meta description cut mid-sentence, headings that skip a level, duplicate ids or links and labels pointing at ids that do not exist, landmarks out of place, images, links, buttons or tables without accessible names, unsafe links, a canonical or `og:url` that does not name this page, structured data that does not parse or refers to undefined nodes, a Content-Security-Policy whose hashes do not match the inline scripts, scripts, styles or fonts loaded from other sites, local files missing from the build, an em or en dash in visible text, or a page over its size budget (80 KB page, 50 KB per font, 160 KB first load). Images from other sites, images without a size and a description shorter than 50 or longer than 220 characters are only warnings, since README content causes them.
 
 The weekly scheduled run also fails when a publisher link's DOI starts resolving at doi.org, so GitHub emails you that the link can be switched.
 
-Scheduled runs can start hours after 03:17 UTC when GitHub is busy. GitHub also disables scheduled workflows in a public repository after 60 days without activity; re-enable "Check publication DOIs" from the Actions tab if that happens.
+Scheduled runs can start hours after 03:17 UTC when GitHub is busy. GitHub also disables scheduled workflows in a public repository after 60 days without activity; re-enable "Check README links" from the Actions tab if that happens.
 
 The scripts need Python 3.11 or newer and only the standard library. CI runs `make check` on 3.13 and on 3.11.
 

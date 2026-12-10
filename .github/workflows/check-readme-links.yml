@@ -1,11 +1,12 @@
-name: Check publication DOIs
+name: Check README links
 
 on:
   pull_request:
     paths:
       - README.md
       - scripts/check_dois.py
-      - .github/workflows/check-publication-dois.yml
+      - scripts/check_repo_links.py
+      - .github/workflows/check-readme-links.yml
   schedule:
     - cron: "17 3 * * 1"
   workflow_dispatch:
@@ -14,11 +15,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: check-dois-${{ github.ref }}
+  group: check-readme-links-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  check-dois:
+  check-links:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -32,3 +33,10 @@ jobs:
       - name: Check README DOIs against doi.org
         # The weekly run also fails when a publisher link can switch to doi.org, so the owner hears about it.
         run: python scripts/check_dois.py ${{ github.event_name == 'schedule' && '--fail-on-action' || '' }}
+
+      - name: Check linked GitHub repositories are public
+        # Runs even when the DOI step failed, so one run reports every broken link.
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/check_repo_links.py
