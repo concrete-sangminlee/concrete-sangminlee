@@ -45,6 +45,8 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 
 **Edit research areas.** Use `- **Area**: description`. The bold label becomes a tag on the site and a card in the Research section.
 
+**Code.** Use `- [**repository**](link): what it does`. Leave out counts such as "15 journals": the repositories grow and nothing here updates the number.
+
 **Background.** One row per degree: `| **Ph.D.**, Field | Institution | Period |`. Three columns keep the table readable on phones.
 
 **Keep the "Profile Site" badge.** Its link is the person's homepage in the site's structured data (Person `url` and `@id`, shared with the main site so search engines can merge them). `make lint` fails if it is renamed or removed.
