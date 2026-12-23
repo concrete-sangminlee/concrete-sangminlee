@@ -225,7 +225,7 @@ Applied researcher.
             self.assertFalse((output_path.parent / "sitemap.xml").exists())
             self.assertFalse((output_path.parent / "robots.txt").exists())
             self.assertTrue((output_path.parent / ".nojekyll").exists())
-            self.assertIn("ACADEMIC RESEARCH PROFILE", (output_path.parent / "og-preview.svg").read_text(encoding="utf-8"))
+            self.assertIn('class="panel-title"', (output_path.parent / "og-preview.svg").read_text(encoding="utf-8"))
 
     def test_table_alignment_preserved(self) -> None:
         md = """# Jane Doe
@@ -234,14 +234,18 @@ Applied researcher.
 
 ## Data
 
-| Year | Publication |
-|:----:|-------------|
-| 2025 | Some paper |
+| Rank | Name |
+|:----:|------|
+| First | Some paper |
 """
         profile = MODULE.parse_profile(md)
         data_section = next(s for s in profile.sections if s.heading == "Data")
         table_html = data_section.blocks[0].items[0]
         self.assertIn('style="text-align:center"', table_html)
+        # A year column is a key on the left edge, whatever alignment the README gives it.
+        dated = MODULE.parse_profile(md.replace("First", "2025")).sections[0].blocks[0].items[0]
+        self.assertIn('class="md-table md-table-dated"', dated)
+        self.assertNotIn("text-align", dated)
 
     def test_dark_mode_support(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
@@ -290,36 +294,15 @@ Applied researcher.
             '.a > .b,.c :hover{width:calc(100% - 32px);content:""}@media (max-width:680px){.d{color:red}}',
         )
 
-    def test_section_labels_meaningful(self) -> None:
-        md = """# Jane Doe
-
-Applied researcher.
-
-## Code
-- [repo](https://github.com/example/repo): A tool
-
-## Background
-
-| Degree | Field | Institution | Period |
-|--------|-------|-------------|--------|
-| Ph.D. | AI | SNU | 2023-2027 |
-"""
-        profile = MODULE.parse_profile(md)
-        code_section = next(s for s in profile.sections if s.heading == "Code")
-        bg_section = next(s for s in profile.sections if s.heading == "Background")
-        self.assertEqual(MODULE.section_label(5, code_section), "Open Source")
-        # A label that only repeats the title says nothing; Background holds degrees and awards.
-        self.assertEqual(MODULE.section_label(6, bg_section), "Education & Recognition")
-        about = MODULE.Section(heading="About", anchor="about", blocks=[MODULE.Block(kind="paragraph", items=["x"])])
-        self.assertEqual(MODULE.section_label(7, about), "Background")
-        patents = MODULE.Section(heading="Patents", anchor="patents", blocks=[MODULE.Block(kind="paragraph", items=["x"])])
-        self.assertEqual(MODULE.section_label(8, patents), "Intellectual Property")
-
-    def test_signal_grid_uses_focus_label(self) -> None:
+    def test_headings_carry_no_invented_labels(self) -> None:
+        output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
+        body = output[output.index("<body>"):]
+        for invented in ("section-label", "eyebrow", "Academic Researcher", "At a glance", "Section 0", 'class="tag"'):
+            self.assertNotIn(invented, body, invented)
+        # Research themes are not a sequence, so they are not numbered.
         result = MODULE.render_signal_grid(["Item one", "Item two"])
-        self.assertIn("Focus 01", result)
-        self.assertIn("Focus 02", result)
-        self.assertNotIn("Signal", result)
+        self.assertEqual(result, '<ul class="signal-grid"><li>Item one</li><li>Item two</li></ul>')
+        self.assertNotIn("Focus 0", body)
 
     def test_skip_link_present(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
@@ -821,9 +804,12 @@ Applied researcher.
 
     def test_signal_grid_drops_separator_after_bold_label(self) -> None:
         rendered = MODULE.render_signal_grid(["**Wind Engineering**: Wind pressure prediction", "Plain item"])
-        self.assertIn("<strong>Wind Engineering</strong>Wind pressure prediction", rendered)
+        self.assertIn(
+            '<li><span class="signal-name"><strong>Wind Engineering</strong></span> <span>Wind pressure prediction</span></li>',
+            rendered,
+        )
         self.assertNotIn("</strong>:", rendered)
-        self.assertIn("<span>Plain item</span>", rendered)
+        self.assertIn("<li>Plain item</li>", rendered)
 
     def test_summarize_names_folds_overflow_into_count(self) -> None:
         self.assertEqual(MODULE.summarize_names(["SHM", "NDT"]), "SHM, NDT.")
@@ -870,7 +856,7 @@ Applied researcher.
 """
         profile = MODULE.parse_profile(md)
         html_block = next(b for s in profile.sections for b in s.blocks if b.kind == "html").items[0]
-        self.assertIn('<table class="md-table">', html_block)
+        self.assertIn('<table class="md-table md-table-dated">', html_block)
         self.assertNotIn("data-label", html_block)
 
     def test_link_inside_literal_brackets_keeps_brackets_outside(self) -> None:
@@ -987,8 +973,13 @@ jane@example.com · [example.org](https://example.org/)
         self.assertIn("mailto:jane@example.com", footer)
         self.assertIn('style="text-align:center"', footer)
         self.assertNotIn('align="center"', output)
-        # A spaced pipe reads as a capital I in the display font; it becomes a middle dot.
-        self.assertIn("Researcher · Somewhere University", output)
+        # The bold "Role | Institution" line is the role line under the name, one part each.
+        self.assertIn('<p class="hero-role"><span>Researcher</span> <span>Somewhere University</span></p>', output)
+        hero = output[output.index('<div class="hero-main">'):output.index('<section class="hero-side"')]
+        self.assertEqual(hero.count("Somewhere University"), 1)
+        self.assertIn('<div class="hero-intro"><p>Tagline sentence.</p></div>', hero)
+        # Elsewhere a spaced pipe becomes a middle dot that cannot start a line.
+        self.assertEqual(MODULE.render_inline("A | B \u00b7 C"), "A\u00a0\u00b7 B\u00a0\u00b7 C")
 
     def test_unsafe_link_schemes_are_not_rendered_as_links(self) -> None:
         rendered = MODULE.render_inline("[click](javascript:alert(1)) and [ok](https://example.com) and [rel](#news)")
@@ -1011,8 +1002,6 @@ jane@example.com · [example.org](https://example.org/)
         self.assertTrue(MODULE.heading_has("selected works", ("work",)))
         self.assertTrue(MODULE.heading_has("publications", ("publication",)))
         self.assertFalse(MODULE.heading_has("network", ("work",)))
-        fellowships = MODULE.Section(heading="Fellowships", anchor="f", blocks=[MODULE.Block(kind="list", items=["A"])])
-        self.assertNotEqual(MODULE.section_label(1, fellowships), "Patents")
 
     def test_research_themes_never_fall_back_to_news_items(self) -> None:
         md = """# Jane Doe
@@ -1091,7 +1080,7 @@ Applied researcher.
 """
         output = MODULE.render_site(md, generated_at=FIXED_AT)
         self.assertIn('<h3 class="subheading" id="publications-journal-articles">Journal Articles</h3>', output)
-        self.assertIn('<table aria-labelledby="publications-journal-articles" class="md-table">', output)
+        self.assertIn('<table aria-labelledby="publications-journal-articles" class="md-table md-table-dated">', output)
         self.assertIn('<h2 class="section-title" id="background-title">Background</h2>', output)
         self.assertIn('<table aria-labelledby="background-title" class="md-table md-table-stack">', output)
         self.assertNotIn('<p class="subheading">', output)
@@ -1131,7 +1120,9 @@ Applied researcher.
         # A logo-less shields.io badge becomes local HTML, so the page makes no image request.
         self.assertIn('<span class="badge-chip" role="img" aria-label="KR 1, granted 2023">', output)
         self.assertIn('<span class="badge-chip-label">KR 1</span>', output)
-        self.assertIn('style="background-color:#0f766e">Granted 2023</span>', output)
+        # The chip takes its colours from the theme, not from the badge.
+        self.assertIn('<span class="badge-chip-message">Granted 2023</span>', output)
+        self.assertNotIn("background-color:#0f766e", output)
         self.assertNotIn("img.shields.io/badge/KR_1", output)
         # Badges with a logo stay images, with their height reserved.
         self.assertIn('height="28"', MODULE.render_image("https://img.shields.io/badge/A-0f766e?style=for-the-badge&logo=x", "A"))
@@ -1140,7 +1131,10 @@ Applied researcher.
     def test_badge_spec_decoding(self) -> None:
         self.assertEqual(MODULE.split_badge_spec("KR_10--2611457_B1-Granted_2023-0f766e"), ["KR 10-2611457 B1", "Granted 2023", "0f766e"])
         self.assertEqual(MODULE.split_badge_spec("snake__case-ok-blue"), ["snake_case", "ok", "blue"])
-        self.assertIn("#0b6aa2", MODULE.badge_chip("https://img.shields.io/badge/build-passing-blue", "Build"))
+        self.assertIn(
+            '<span class="badge-chip-label">build</span><span class="badge-chip-message">passing</span>',
+            MODULE.badge_chip("https://img.shields.io/badge/build-passing-blue", "Build"),
+        )
         self.assertIsNone(MODULE.badge_chip("https://img.shields.io/badge/a-b-notacolor", "x"))
         self.assertIsNone(MODULE.badge_chip("https://example.org/badge/a-b-blue", "x"))
 
@@ -1236,7 +1230,19 @@ Researcher.
         ])
         output = MODULE.render_site(md, generated_at=FIXED_AT)
         side = output[output.index('<section class="hero-side"'):output.index("</section>", output.index('<section class="hero-side"'))]
-        self.assertIn("<h2>Research outputs</h2>", side)
+        self.assertIn('<h2 id="outputs-title">Research outputs</h2>', side)
+        # Each row says what the count is a count of, and links to the list it counts.
+        self.assertIn(
+            '<li><a class="output-row" href="#publications-journal-articles"><span class="output-name">Journal Articles</span> '
+            '<span class="output-meta">2 listed, 2023-2025</span></a></li>',
+            side,
+        )
+        self.assertIn('href="#publications-selected-conference-papers"', side)
+        self.assertIn('<span class="output-meta">1 selected, 2026</span>', side)
+        self.assertIn('<a class="output-row" href="#patents">', side)
+        self.assertIn('<span class="output-meta">2 granted, 2021-2023</span>', side)
+        for target in re.findall(r'class="output-row" href="#([^"]+)"', side):
+            self.assertIn(f'id="{target}"', output)
         self.assertIn('<span class="hero-latest-label">Latest</span> <strong>2026</strong>: <a href="https://doi.org/10.1/a"', side)
         # Sections are not repeated as truncated preview cards above themselves.
         self.assertNotIn("preview-card", output)
@@ -1398,8 +1404,8 @@ Member of a society.
     def test_at_a_glance_is_a_labelled_region_not_an_aside(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
         self.assertNotIn("<aside", output)
-        self.assertIn('<section class="hero-side" aria-labelledby="at-a-glance">', output)
-        self.assertIn('<p class="eyebrow" id="at-a-glance">At a glance</p>', output)
+        self.assertIn('<section class="hero-side" aria-labelledby="outputs-title">', output)
+        self.assertIn('<h2 id="outputs-title">', output)
 
     def test_csp_allows_exactly_the_page_scripts(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
@@ -1418,11 +1424,127 @@ Member of a society.
         self.assertNotIn("unsafe-eval", policy)
         self.assertNotIn("script-src 'self' 'unsafe-inline'", policy)
 
-    def test_entrance_animation_keeps_content_visible(self) -> None:
+    def test_dated_lists_put_the_year_in_a_key_column(self) -> None:
+        dated = MODULE.render_stack_grid(["**2026**: [Paper](https://example.com), published.", "**2025**: An award."])
+        self.assertIn(
+            '<li class="entry"><span class="entry-key">2026</span> <span class="entry-body"><a href="https://example.com"',
+            dated,
+        )
+        self.assertIn('<span class="entry-key">2025</span> <span class="entry-body">An award.</span>', dated)
+        self.assertNotIn(":", dated.split('class="entry-body">')[2][:3])
+        # One undated item keeps the whole list plain, so the rows stay aligned.
+        mixed = MODULE.render_stack_grid(["**2026**: Dated.", "**Name** (2024): Funder"])
+        self.assertNotIn("entry", mixed)
+        self.assertIn("<li><strong>2026</strong>: Dated.</li>", mixed)
+
+    def test_dated_tables_mark_the_quoted_title(self) -> None:
+        md = """# Jane Doe
+
+Researcher.
+
+## Publications
+
+| Year | Publication |
+|:----:|-------------|
+| 2025 | **J. Doe**. "A paper on [things](https://example.com)." *J. X* 1(1). [[DOI](https://doi.org/10.1234/a)] |
+| 2024 | **J. Doe**. No quoted title here. |
+
+## Background
+
+| Degree | Institution | Period |
+|--------|-------------|--------|
+| **Ph.D.**, AI | Somewhere University | 2023-2027 |
+"""
+        output = MODULE.render_site(md, generated_at=FIXED_AT)
+        self.assertIn(
+            '<strong>J. Doe</strong>. <span class="cite-title">&quot;A paper on <a href="https://example.com"',
+            output,
+        )
+        self.assertIn('.&quot;</span> <em>J. X</em> 1(1). [<a href="https://doi.org/10.1234/a"', output)
+        self.assertIn('aria-label="DOI: A paper on things"', output)
+        self.assertIn("<td><strong>J. Doe</strong>. No quoted title here.</td>", output)
+        # Only year-first tables are dated lists; the degree table keeps its header and is not marked.
+        background = output[output.index('id="background"'):]
+        self.assertIn('class="md-table md-table-stack"', background)
+        self.assertNotIn("cite-title", background)
+        # A quote that sits inside a link is left alone rather than split.
+        inside = 'See [the "long title" paper](https://example.com) for more.'
+        self.assertEqual(MODULE.render_cited(inside), MODULE.render_inline(inside))
+
+    def test_badge_rows_and_lone_links_are_marked(self) -> None:
+        md = """# Jane Doe
+
+Researcher.
+
+## Patents
+
+[![KR 1, granted 2023](https://img.shields.io/badge/KR_1-Granted_2023-0f766e)](https://example.com/1) **Patent one** [[Link](https://example.com/1)]
+
+![KR 2](https://img.shields.io/badge/KR_2-Granted_2021-0f766e) **Patent two**
+
+An ordinary sentence with a [link](https://example.com).
+
+[Full list](https://scholar.google.com)
+"""
+        output = MODULE.render_site(md, generated_at=FIXED_AT)
+        self.assertEqual(output.count('<p class="badge-row">'), 2)
+        self.assertIn('<p class="badge-row"><a class="image-link image-link-badge" href="https://example.com/1"', output)
+        self.assertIn('<p class="badge-row"><span class="badge-chip"', output)
+        self.assertIn('<p class="more-link"><a href="https://scholar.google.com"', output)
+        self.assertIn('<p>An ordinary sentence with a <a href="https://example.com"', output)
+
+    def test_two_list_cards_split_by_length(self) -> None:
+        def section(heading: str, count: int, kind: str = "list") -> object:
+            return MODULE.Section(heading=heading, anchor=heading.lower(), blocks=[MODULE.Block(kind=kind, items=["x"] * count)])
+
+        spans = MODULE.layout_section_spans([section("News", 3), section("Research", 4), section("Projects", 5), section("Code", 2)])
+        self.assertEqual(spans, ["section-span-5", "section-span-7", "section-span-7", "section-span-5"])
+        self.assertEqual(
+            MODULE.layout_section_spans([section("News", 3), section("Code", 3)]), ["section-span-6", "section-span-6"]
+        )
+        # A card that holds a table is never squeezed into the narrow side.
+        table = MODULE.Section(heading="Notes", anchor="notes", blocks=[MODULE.Block(kind="html", items=["<table></table>"])])
+        self.assertEqual(
+            MODULE.layout_section_spans([table, section("Research", 9)]), ["section-span-7", "section-span-5"]
+        )
+
+    def test_footer_says_where_the_page_comes_from_and_when(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
-        keyframes = output[output.index("@keyframes rise-in"):]
-        keyframes = keyframes[: keyframes.index("}}") + 2]
-        self.assertNotIn("opacity", keyframes)
+        footer = output[output.index('<footer class="footer">'):output.index("</footer>")]
+        stamp = FIXED_AT.strftime("%Y-%m-%d %H:%M UTC")
+        self.assertIn('>README on GitHub</a>. Updated <time datetime="', footer)
+        self.assertIn(f'title="{stamp}">{FIXED_AT.strftime("%Y-%m-%d")}</time></span>', footer)
+        undated = MODULE.render_site(SAMPLE_MARKDOWN)
+        self.assertIn(">README on GitHub</a>.</span>", undated)
+        self.assertNotIn("<time", undated)
+
+    def test_browser_bars_follow_the_theme(self) -> None:
+        output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
+        light, dark = MODULE.THEME_COLOR_LIGHT, MODULE.THEME_COLOR_DARK
+        self.assertIn(f'<meta name="theme-color" content="{light}" media="(prefers-color-scheme: light)" />', output)
+        self.assertIn(f'<meta name="theme-color" content="{dark}" media="(prefers-color-scheme: dark)" />', output)
+        # The same two colours are the page background in each theme, and both scripts repaint the bars.
+        self.assertIn(f":root{{color-scheme:light dark;--bg:{light};", output)
+        self.assertIn(f'[data-theme="dark"]{{color-scheme:dark;--bg:{dark};', output)
+        for script in re.findall(r"<script>(.*?)</script>", output, re.S):
+            self.assertIn("meta[name=theme-color]", script)
+            self.assertIn(dark, script)
+
+    def test_link_preview_repeats_the_hero(self) -> None:
+        svg = MODULE.render_site_artifacts(MODULE.README_PATH.read_text(encoding="utf-8"), generated_at=FIXED_AT).og_image
+        self.assertIn('<text class="panel-title" x="834" y="112">Research outputs</text>', svg)
+        self.assertEqual(svg.count('class="row-name"'), 3)
+        self.assertIn(">3 selected, 2022-2026</text>", svg)
+        self.assertEqual(svg.count('class="theme"'), 4)
+        for gone in ("ACADEMIC RESEARCH PROFILE", "Gradient", 'class="chip"', "metric-value"):
+            self.assertNotIn(gone, svg)
+
+    def test_page_has_no_entrance_animation_or_decoration(self) -> None:
+        output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
+        css = output[output.index("<style>"):output.index("</style>")]
+        screen = css[: css.index("@media print")]
+        for gone in ("@keyframes", "animation:", "box-shadow", "backdrop-filter", "gradient(", "translateY(-2px)"):
+            self.assertNotIn(gone, screen, gone)
 
     def test_link_preview_text_is_not_cut_mid_sentence(self) -> None:
         md = """# Jane Doe
@@ -1436,6 +1558,9 @@ Building careful tools for infrastructure: monitoring, inspection, wind engineer
         self.assertEqual(summary, "Research Scientist · Somewhere University. Building careful tools for infrastructure.")
         svg = MODULE.render_site_artifacts(md, generated_at=FIXED_AT).og_image
         self.assertNotIn("...", svg.split("<desc")[0] + svg.split("</desc>")[1])
+        # With no publication or patent sections the panel counts what the page holds.
+        self.assertIn('<text class="panel-title" x="834" y="112">On this page</text>', svg)
+        self.assertIn('<text class="row-meta" x="834" y="216">1 listed</text>', svg)
 
 
 if __name__ == "__main__":

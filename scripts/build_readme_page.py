@@ -38,7 +38,9 @@ SITE_URL = "https://concrete-sangminlee.github.io/"
 # person's homepage in the structured data.
 PAGES_URL = "https://concrete-sangminlee.github.io/concrete-sangminlee/"
 SITE_LOCALE = "en_US"
-THEME_COLOR = "#102522"
+# The page background in each theme (--bg), so the browser's own bars match the page.
+THEME_COLOR_LIGHT = "#f6efe3"
+THEME_COLOR_DARK = "#0f1c1a"
 OG_IMAGE_WIDTH = 1200
 OG_IMAGE_HEIGHT = 630
 
@@ -100,6 +102,9 @@ class MetricCard:
     value: str
     label: str
     detail: str
+    # Shown on the page: where the row links to, and the count written out ("3 selected, 2025").
+    href: str = ""
+    note: str = ""
 
 
 @dataclass
@@ -124,7 +129,8 @@ __CSP_META__
     <meta name="author" content="__TITLE__" />
     <meta name="generator" content="build_readme_page.py" />
     <meta name="robots" content="index,follow,max-image-preview:large" />
-    <meta name="theme-color" content="__THEME_COLOR__" />
+    <meta name="theme-color" content="__THEME_COLOR_LIGHT__" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="__THEME_COLOR_DARK__" media="(prefers-color-scheme: dark)" />
     <meta property="og:title" content="__PAGE_TITLE__" />
     <meta property="og:description" content="__DESCRIPTION__" />
     <meta property="og:type" content="profile" />
@@ -186,95 +192,44 @@ __MODIFIED_META__
         line-gap-override: 0%;
       }
 
+      /* Colour roles: ink is what a reader scans for, ink-2 is sentences, muted is keys and
+         meta, accent marks links and focus. The dark panel keeps its own set in both themes. */
       :root {
         color-scheme: light dark;
         --bg: #f6efe3;
-        --bg-alt: #fcf8f2;
-        --surface: rgba(255, 251, 245, 0.88);
-        --surface-strong: rgba(255, 255, 255, 0.96);
-        --surface-dark: #132522;
+        --surface: #fefaf3;
         --ink: #102522;
+        --ink-2: #33443f;
         --muted: #556762;
         --line: rgba(16, 37, 34, 0.12);
+        --line-strong: rgba(16, 37, 34, 0.28);
+        --line-ctl: rgba(16, 37, 34, 0.55);
         --accent: #ca5a3f;
         --accent-text: #a8452d;
-        --accent-soft: rgba(202, 90, 63, 0.14);
-        --teal: #0f766e;
-        --teal-soft: rgba(15, 118, 110, 0.14);
-        --gold: #d1a654;
-        --shadow-lg: 0 24px 72px rgba(16, 37, 34, 0.12);
-        --shadow-md: 0 16px 42px rgba(16, 37, 34, 0.08);
-        --ink-003: rgba(16, 37, 34, 0.03);
-        --ink-004: rgba(16, 37, 34, 0.04);
-        --ink-005: rgba(16, 37, 34, 0.05);
-        --ink-008: rgba(16, 37, 34, 0.08);
-        --ink-010: rgba(16, 37, 34, 0.10);
-        --ink-016: rgba(16, 37, 34, 0.16);
-        --ink-018: rgba(16, 37, 34, 0.18);
-        --ink-028: rgba(16, 37, 34, 0.28);
-        --white-008: rgba(255, 255, 255, 0.08);
-        --white-076: rgba(255, 255, 255, 0.76);
-        --white-078: rgba(255, 255, 255, 0.78);
-        --white-084: rgba(255, 255, 255, 0.84);
-        --white-088: rgba(255, 255, 255, 0.88);
-        --white-090: rgba(255, 255, 255, 0.90);
-        --white-092: rgba(255, 255, 255, 0.92);
-        --hero-main-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 252, 247, 0.72));
-        --body-bg:
-          radial-gradient(circle at top left, rgba(202, 90, 63, 0.12), transparent 28%),
-          radial-gradient(circle at 88% 8%, rgba(15, 118, 110, 0.10), transparent 26%),
-          linear-gradient(180deg, #f6efe3 0%, #fcf8f2 54%, #f6efe3 100%);
-        --grid-line: rgba(16, 37, 34, 0.05);
-        --hero-after-bg: rgba(15, 118, 110, 0.06);
+        --panel: #12211f;
+        --panel-ink: #f8f2ea;
+        --panel-muted: rgba(248, 242, 234, 0.72);
+        --panel-line: rgba(248, 242, 234, 0.16);
+        --gap: 20px;
+        --pad: 28px;
+        --r-card: 20px;
+        --key: 3.5rem;
+        --key-gap: 12px;
       }
 
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme="light"]) {
           --bg: #0f1c1a;
-          --bg-alt: #132522;
-          --surface: rgba(26, 51, 48, 0.88);
-          --surface-strong: rgba(30, 58, 54, 0.96);
-          --surface-dark: #0a1412;
+          --surface: #19302d;
           --ink: #f8f2ea;
+          --ink-2: #ccd6d0;
           --muted: #8fa69e;
           --line: rgba(248, 242, 234, 0.12);
+          --line-strong: rgba(248, 242, 234, 0.3);
+          --line-ctl: rgba(248, 242, 234, 0.5);
           --accent: #e07050;
           --accent-text: #f29a7f;
-          --accent-soft: rgba(224, 112, 80, 0.16);
-          --teal: #2dd4bf;
-          --teal-soft: rgba(45, 212, 191, 0.14);
-          --gold: #d1a654;
-          --shadow-lg: 0 24px 72px rgba(0, 0, 0, 0.32);
-          --shadow-md: 0 16px 42px rgba(0, 0, 0, 0.22);
-          --ink-003: rgba(248, 242, 234, 0.03);
-          --ink-004: rgba(248, 242, 234, 0.04);
-          --ink-005: rgba(248, 242, 234, 0.05);
-          --ink-008: rgba(248, 242, 234, 0.08);
-          --ink-010: rgba(248, 242, 234, 0.10);
-          --ink-016: rgba(248, 242, 234, 0.16);
-          --ink-018: rgba(248, 242, 234, 0.18);
-          --ink-028: rgba(248, 242, 234, 0.28);
-          --white-008: rgba(26, 51, 48, 0.08);
-          --white-076: rgba(26, 51, 48, 0.76);
-          --white-078: rgba(26, 51, 48, 0.78);
-          --white-084: rgba(26, 51, 48, 0.84);
-          --white-088: rgba(26, 51, 48, 0.88);
-          --white-090: rgba(26, 51, 48, 0.90);
-          --white-092: rgba(26, 51, 48, 0.92);
-          --hero-main-bg: linear-gradient(180deg, rgba(26, 51, 48, 0.9), rgba(20, 42, 38, 0.72));
-          --body-bg:
-            radial-gradient(circle at top left, rgba(224, 112, 80, 0.12), transparent 28%),
-            radial-gradient(circle at 88% 8%, rgba(45, 212, 191, 0.10), transparent 26%),
-            linear-gradient(180deg, #0a1412 0%, #0f1c1a 54%, #0a1412 100%);
-          --grid-line: rgba(248, 242, 234, 0.05);
-          --hero-after-bg: rgba(45, 212, 191, 0.06);
-          --section-links-bg: linear-gradient(180deg, rgba(22, 46, 42, 0.94), rgba(18, 38, 34, 0.76));
-          --section-focus-bg:
-            radial-gradient(circle at top right, rgba(45, 212, 191, 0.08), transparent 38%),
-            linear-gradient(180deg, rgba(22, 46, 42, 0.94), rgba(18, 38, 34, 0.78));
-          --section-collab-bg:
-            radial-gradient(circle at top left, rgba(224, 112, 80, 0.10), transparent 34%),
-            linear-gradient(180deg, rgba(22, 46, 42, 0.94), rgba(18, 38, 34, 0.74));
+          --panel: #0a1412;
         }
       }
 
@@ -283,50 +238,16 @@ __MODIFIED_META__
       :root[data-theme="dark"] {
         color-scheme: dark;
         --bg: #0f1c1a;
-        --bg-alt: #132522;
-        --surface: rgba(26, 51, 48, 0.88);
-        --surface-strong: rgba(30, 58, 54, 0.96);
-        --surface-dark: #0a1412;
+        --surface: #19302d;
         --ink: #f8f2ea;
+        --ink-2: #ccd6d0;
         --muted: #8fa69e;
         --line: rgba(248, 242, 234, 0.12);
+        --line-strong: rgba(248, 242, 234, 0.3);
+        --line-ctl: rgba(248, 242, 234, 0.5);
         --accent: #e07050;
         --accent-text: #f29a7f;
-        --accent-soft: rgba(224, 112, 80, 0.16);
-        --teal: #2dd4bf;
-        --teal-soft: rgba(45, 212, 191, 0.14);
-        --gold: #d1a654;
-        --shadow-lg: 0 24px 72px rgba(0, 0, 0, 0.32);
-        --shadow-md: 0 16px 42px rgba(0, 0, 0, 0.22);
-        --ink-003: rgba(248, 242, 234, 0.03);
-        --ink-004: rgba(248, 242, 234, 0.04);
-        --ink-005: rgba(248, 242, 234, 0.05);
-        --ink-008: rgba(248, 242, 234, 0.08);
-        --ink-010: rgba(248, 242, 234, 0.10);
-        --ink-016: rgba(248, 242, 234, 0.16);
-        --ink-018: rgba(248, 242, 234, 0.18);
-        --ink-028: rgba(248, 242, 234, 0.28);
-        --white-008: rgba(26, 51, 48, 0.08);
-        --white-076: rgba(26, 51, 48, 0.76);
-        --white-078: rgba(26, 51, 48, 0.78);
-        --white-084: rgba(26, 51, 48, 0.84);
-        --white-088: rgba(26, 51, 48, 0.88);
-        --white-090: rgba(26, 51, 48, 0.90);
-        --white-092: rgba(26, 51, 48, 0.92);
-        --hero-main-bg: linear-gradient(180deg, rgba(26, 51, 48, 0.9), rgba(20, 42, 38, 0.72));
-        --body-bg:
-          radial-gradient(circle at top left, rgba(224, 112, 80, 0.12), transparent 28%),
-          radial-gradient(circle at 88% 8%, rgba(45, 212, 191, 0.10), transparent 26%),
-          linear-gradient(180deg, #0a1412 0%, #0f1c1a 54%, #0a1412 100%);
-        --grid-line: rgba(248, 242, 234, 0.05);
-        --hero-after-bg: rgba(45, 212, 191, 0.06);
-        --section-links-bg: linear-gradient(180deg, rgba(22, 46, 42, 0.94), rgba(18, 38, 34, 0.76));
-        --section-focus-bg:
-          radial-gradient(circle at top right, rgba(45, 212, 191, 0.08), transparent 38%),
-          linear-gradient(180deg, rgba(22, 46, 42, 0.94), rgba(18, 38, 34, 0.78));
-        --section-collab-bg:
-          radial-gradient(circle at top left, rgba(224, 112, 80, 0.10), transparent 34%),
-          linear-gradient(180deg, rgba(22, 46, 42, 0.94), rgba(18, 38, 34, 0.74));
+        --panel: #0a1412;
       }
 
       * {
@@ -334,7 +255,10 @@ __MODIFIED_META__
       }
 
       html {
+        background: var(--bg);
         scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
       }
 
       body {
@@ -342,20 +266,7 @@ __MODIFIED_META__
         min-height: 100vh;
         font-family: "Manrope", "Manrope Fallback", sans-serif;
         color: var(--ink);
-        background: var(--body-bg);
-      }
-
-      body::before {
-        content: "";
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        opacity: 0.34;
-        background-image:
-          linear-gradient(var(--grid-line) 1px, transparent 1px),
-          linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-        background-size: 28px 28px;
-        mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1), transparent 92%);
+        background: var(--bg);
       }
 
       a {
@@ -364,8 +275,8 @@ __MODIFIED_META__
 
       code {
         padding: 0.12rem 0.36rem;
-        border-radius: 0.5rem;
-        background: var(--ink-008);
+        border-radius: 6px;
+        background: var(--line);
         font-family: "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace;
         font-size: 0.92em;
       }
@@ -376,136 +287,108 @@ __MODIFIED_META__
       }
 
       .page {
-        position: relative;
-        width: min(1160px, calc(100vw - 32px));
+        width: min(1160px, 100% - 32px);
         margin: 0 auto;
-        padding: 28px 0 56px;
+        padding: 28px 0 40px;
       }
 
       .hero {
         display: grid;
-        grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
-        gap: 22px;
-        align-items: stretch;
+        grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+        gap: var(--gap);
       }
 
       .hero-main,
       .hero-side,
       .section-card {
-        animation: rise-in 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
-      }
-
-      .hero-main,
-      .hero-side,
-      .section-card {
+        padding: var(--pad);
         border: 1px solid var(--line);
-        border-radius: 32px;
-        box-shadow: var(--shadow-lg);
+        border-radius: var(--r-card);
+      }
+
+      .hero-main,
+      .section-card {
+        background: var(--surface);
       }
 
       .hero-main {
         position: relative;
-        overflow: hidden;
-        padding: 36px;
-        background:
-          radial-gradient(circle at 8% 0%, var(--accent-soft), transparent 26%),
-          var(--hero-main-bg);
-        backdrop-filter: blur(18px);
+        display: flex;
       }
 
-      .hero-main::after {
-        content: "";
-        position: absolute;
-        inset: auto -60px -60px auto;
-        width: 220px;
-        height: 220px;
-        border-radius: 999px;
-        background: var(--hero-after-bg);
+      /* A column, so the link buttons sit on the card's bottom edge whatever the panel's height. */
+      .hero-copy {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
       }
 
-      .hero-side {
-        padding: 26px;
-        background:
-          linear-gradient(180deg, #152926 0%, #0d1a18 100%);
-        color: #f8f2ea;
-        overflow: hidden;
-      }
-
-      .eyebrow,
-      .section-label,
-      .footer-note {
-        margin: 0;
-        font-size: 0.76rem;
-        font-weight: 800;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-      }
-
-      .eyebrow {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        color: var(--muted);
-      }
-
-      .eyebrow::before {
-        content: "";
-        width: 34px;
-        height: 1px;
-        background: var(--ink-028);
-      }
-
+      /* The right padding keeps the name clear of the theme toggle in the corner. */
       .hero-title {
-        margin: 18px 0 0;
+        margin: 0;
+        padding-right: 48px;
         font-family: "Fraunces", "Fraunces Fallback", serif;
-        font-size: clamp(3.1rem, 7vw, 5.8rem);
-        line-height: 0.92;
-        letter-spacing: -0.06em;
+        font-size: clamp(3.4rem, 7vw, 5.8rem);
+        line-height: 0.95;
+        letter-spacing: -0.05em;
+        overflow-wrap: anywhere;
       }
 
       .hero-alt-name {
         display: block;
-        margin-top: 12px;
+        margin-top: 10px;
         font-family: "Manrope", "Manrope Fallback", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
         font-size: clamp(1.15rem, 2.2vw, 1.5rem);
-        font-weight: 700;
+        font-weight: 600;
         line-height: 1.2;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.02em;
         color: var(--muted);
       }
 
-      .hero-copy {
-        position: relative;
-        z-index: 1;
+      .hero-role {
+        margin: 18px 0 0;
+        color: var(--ink);
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1.5;
       }
 
-      /* Keeps the label's line clear of the theme toggle in the corner. */
-      .hero-copy > .eyebrow {
-        padding-right: 56px;
+      .hero-role span {
+        display: inline-block;
+      }
+
+      .hero-role span + span {
+        margin-left: 0.5em;
+        padding-left: 0.75em;
+        border-left: 1px solid var(--line-strong);
+        color: var(--muted);
+        font-weight: 600;
       }
 
       .hero-intro {
-        max-width: 54rem;
-        margin-top: 18px;
+        max-width: 38rem;
+        margin-top: 10px;
       }
 
       .hero-intro p {
-        margin: 0 0 14px;
-        color: var(--muted);
-        font-size: 1.03rem;
-        line-height: 1.85;
+        margin: 0;
+        color: var(--ink);
+        font-size: 1.125rem;
+        line-height: 1.55;
+      }
+
+      .hero-intro p + p,
+      .hero-intro .media-group + p {
+        margin-top: 10px;
       }
 
       .media-group {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 10px;
         align-items: center;
         margin: 0 0 16px;
-      }
-
-      .media-group-badges {
-        gap: 10px;
       }
 
       .media-group-stats {
@@ -517,25 +400,25 @@ __MODIFIED_META__
         display: grid;
       }
 
-      .image-link,
-      .image-link:hover,
-      .image-link:focus-visible {
+      .section-body .media-group:last-child,
+      .hero-intro .media-group:last-child {
+        margin-bottom: 0;
+      }
+
+      .image-link {
         display: inline-flex;
         text-decoration: none;
-        transform: none;
       }
 
       .markdown-image {
         display: block;
-        border-radius: 18px;
-        border: 1px solid var(--ink-008);
-        background: var(--white-090);
+        border: 1px solid var(--line);
+        border-radius: 12px;
       }
 
       .markdown-image-badge {
         border: none;
-        border-radius: 999px;
-        background: transparent;
+        border-radius: 0;
       }
 
       .section-body p .markdown-image-badge {
@@ -544,238 +427,195 @@ __MODIFIED_META__
         vertical-align: -4px;
       }
 
+      .markdown-image-stats {
+        width: min(100%, 420px);
+      }
+
+      .markdown-image-banner,
+      .markdown-image-snake {
+        width: 100%;
+      }
+
+      /* A shields.io badge drawn locally: an outlined two-cell label that follows the theme. */
       .badge-chip {
         display: inline-flex;
         flex-wrap: wrap;
         max-width: 100%;
-        margin-right: 8px;
-        border-radius: 11px;
+        margin-right: 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
         overflow: hidden;
-        font-size: 0.72rem;
-        font-weight: 700;
-        line-height: 1.6;
-        letter-spacing: 0.01em;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 22px;
+        font-variant-numeric: tabular-nums;
         vertical-align: 1px;
         overflow-wrap: anywhere;
+      }
+
+      .badge-chip > span {
+        padding: 0 8px;
+        color: var(--ink);
+      }
+
+      .badge-chip > span + span {
+        border-left: 1px solid var(--line);
+        color: var(--muted);
       }
 
       .nowrap {
         white-space: nowrap;
       }
 
-      .badge-chip > span {
-        padding: 0 7px;
-        color: #ffffff;
-      }
-
-      .badge-chip-label {
-        background-color: #4a4a4a;
-      }
-
-      .markdown-image-stats {
-        width: min(100%, 420px);
-        box-shadow: var(--shadow-md);
-      }
-
-      .markdown-image-banner,
-      .markdown-image-snake {
-        width: 100%;
-        box-shadow: var(--shadow-md);
-      }
-
-      .tag-list,
-      .cta-row,
-      .nav {
+      /* The only pills on the page: links that leave it. */
+      .cta-row {
         display: flex;
         flex-wrap: wrap;
-        gap: 10px;
-      }
-
-      .tag-list {
-        margin-top: 24px;
-      }
-
-      .tag {
-        display: inline-flex;
-        align-items: center;
-        min-height: 38px;
-        padding: 0 14px;
-        border-radius: 999px;
-        border: 1px solid var(--ink-008);
-        background: var(--white-084);
-        font-size: 0.92rem;
-        font-weight: 700;
-      }
-
-      .cta-row {
-        margin-top: 24px;
+        gap: 8px;
+        margin-top: auto;
+        padding-top: 28px;
       }
 
       .button {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 48px;
-        padding: 0 18px;
-        border-radius: 999px;
+        min-height: 44px;
+        padding: 0 14px;
         border: 1px solid transparent;
+        border-radius: 999px;
+        font-size: 0.9375rem;
+        font-weight: 600;
         text-decoration: none;
-        font-weight: 800;
-        transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
-      }
-
-      .button:hover,
-      .button:focus-visible,
-      .nav a:hover,
-      .nav a:focus-visible,
-      .link-card:hover,
-      .link-card:focus-visible {
-        transform: translateY(-2px);
+        transition: background-color 160ms ease, border-color 160ms ease;
       }
 
       .button-primary {
         background: var(--ink);
         color: var(--bg);
-        box-shadow: 0 16px 30px var(--ink-016);
       }
 
       .button-secondary {
-        background: var(--white-078);
-        border-color: var(--ink-010);
+        border-color: var(--line-ctl);
       }
 
-      .hero-side > * {
-        position: relative;
-        z-index: 1;
-      }
-
-      .hero-side::after {
-        content: "";
-        position: absolute;
-        inset: auto -50px -40px auto;
-        width: 160px;
-        height: 160px;
-        border-radius: 999px;
-        background: var(--white-008);
-      }
-
-      .hero-side .eyebrow {
-        color: rgba(248, 242, 234, 0.72);
-      }
-
-      .hero-side .eyebrow::before {
-        background: rgba(248, 242, 234, 0.32);
+      .hero-side {
+        display: flex;
+        flex-direction: column;
+        background: var(--panel);
+        color: var(--panel-ink);
       }
 
       .hero-side h2 {
-        margin: 16px 0 0;
+        margin: 0;
         font-family: "Fraunces", "Fraunces Fallback", serif;
-        font-size: 2.05rem;
-        line-height: 1.02;
-        letter-spacing: -0.04em;
+        font-size: 1.5rem;
+        line-height: 1.15;
+        letter-spacing: -0.03em;
       }
 
-      .metric-grid {
-        display: grid;
-        gap: 12px;
-        margin-top: 22px;
+      .output-list {
+        margin: 16px 0 20px;
+        padding: 0;
+        list-style: none;
       }
 
-      .metric-card {
-        padding: 16px 18px;
-        border-radius: 22px;
-        background: rgba(255, 255, 255, 0.08);
+      .output-row {
+        display: block;
+        padding: 11px 0;
+        border-top: 1px solid var(--panel-line);
+        color: inherit;
+        text-decoration: none;
       }
 
-      .metric-card strong,
-      .metric-card span,
-      .metric-card small {
+      .output-name,
+      .output-meta {
         display: block;
       }
 
-      .metric-card strong {
-        font-family: "Fraunces", "Fraunces Fallback", serif;
-        font-size: 2rem;
-        line-height: 1;
-        letter-spacing: -0.04em;
+      .output-name {
+        font-weight: 700;
+        line-height: 1.4;
       }
 
-      .metric-card span {
-        margin-top: 6px;
-        font-size: 0.85rem;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+      .output-meta {
+        color: var(--panel-muted);
+        font-size: 0.875rem;
+        line-height: 1.5;
+        font-variant-numeric: tabular-nums;
       }
 
-      .metric-card small {
-        margin-top: 8px;
-        color: rgba(248, 242, 234, 0.72);
-        line-height: 1.55;
-      }
-
-      .section-card:nth-child(2) {
-        animation-delay: 90ms;
-      }
-
-      .section-card:nth-child(3) {
-        animation-delay: 140ms;
+      a.output-row:focus-visible .output-name {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
       }
 
       .hero-latest {
-        margin: 18px 0 0;
+        margin: auto 0 0;
+        padding-top: 14px;
+        border-top: 1px solid var(--panel-line);
         color: rgba(248, 242, 234, 0.82);
-        font-size: 0.92rem;
-        line-height: 1.6;
+        font-size: 0.875rem;
+        line-height: 1.55;
       }
 
       .hero-latest a {
-        color: #f8f2ea;
+        margin: 0 -2px;
+        padding: 4px 2px;
+        color: var(--panel-ink);
+      }
+
+      .hero-latest strong {
+        color: var(--panel-ink);
       }
 
       .hero-latest-label {
-        margin-right: 6px;
-        color: #f3cab7;
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0.16em;
+        margin-right: 8px;
+        color: var(--panel-muted);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
       }
 
+      /* Section links are plain text on a rule, so they do not read as more buttons. */
       .nav-wrap {
-        margin-top: 22px;
+        margin-top: 12px;
       }
 
       .nav {
-        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 24px;
+        border-bottom: 1px solid var(--line);
       }
 
       .nav a {
         display: inline-flex;
         align-items: center;
-        min-height: 42px;
-        padding: 0 16px;
-        border-radius: 999px;
-        border: 1px solid var(--ink-010);
-        background: var(--white-076);
+        min-height: 44px;
+        color: var(--muted);
+        font-size: 0.9375rem;
+        font-weight: 600;
         text-decoration: none;
-        font-weight: 700;
-        backdrop-filter: blur(10px);
+      }
+
+      .nav a:focus-visible {
+        color: var(--ink);
       }
 
       .content-grid {
         display: grid;
         grid-template-columns: repeat(12, minmax(0, 1fr));
-        gap: 20px;
-        margin-top: 24px;
+        gap: var(--gap);
+        margin-top: var(--gap);
       }
 
       .section-card {
         grid-column: span 6;
-        scroll-margin-top: 36px;
-        padding: 26px;
-        background: var(--surface);
-        backdrop-filter: blur(12px);
+        min-width: 0;
+        scroll-margin-top: 24px;
       }
 
       .section-card.section-span-12 {
@@ -790,62 +630,77 @@ __MODIFIED_META__
         grid-column: span 5;
       }
 
-      .section-card.section-links {
-        background: var(--section-links-bg, linear-gradient(180deg, rgba(255, 250, 244, 0.94), rgba(255, 252, 248, 0.76)));
-      }
-
-      .section-card.section-focus {
-        background: var(--section-focus-bg,
-          radial-gradient(circle at top right, rgba(15, 118, 110, 0.1), transparent 38%),
-          linear-gradient(180deg, rgba(255, 253, 249, 0.94), rgba(255, 250, 245, 0.78)));
-      }
-
-      .section-card.section-collaboration {
-        background: var(--section-collab-bg,
-          radial-gradient(circle at top left, rgba(202, 90, 63, 0.12), transparent 34%),
-          linear-gradient(180deg, rgba(255, 252, 247, 0.94), rgba(255, 249, 243, 0.74)));
-      }
-
-      .section-label {
-        color: var(--accent-text);
-      }
-
       .section-title {
-        margin: 10px 0 0;
+        margin: 0;
         font-family: "Fraunces", "Fraunces Fallback", serif;
-        font-size: 2rem;
-        line-height: 1.05;
-        letter-spacing: -0.04em;
+        font-size: 1.75rem;
+        line-height: 1.15;
+        letter-spacing: -0.03em;
       }
 
       .section-body {
-        margin-top: 18px;
+        margin-top: 14px;
       }
 
       .section-body p,
       .section-body li,
       .section-body blockquote {
-        color: var(--muted);
-        line-height: 1.8;
+        color: var(--ink-2);
+        line-height: 1.6;
       }
 
       .section-body p {
         margin: 0 0 12px;
       }
 
-      .section-body .media-group:last-child,
-      .hero-intro .media-group:last-child {
+      .section-body > :last-child {
         margin-bottom: 0;
       }
 
+      .section-body strong,
+      .hero-intro strong {
+        color: var(--ink);
+        font-weight: 700;
+      }
+
+      .section-body a strong {
+        color: inherit;
+      }
+
       .subheading {
-        margin: 20px 0 10px;
-        color: var(--muted);
+        margin: 24px 0 8px;
+        color: var(--ink);
         font-family: inherit;
         font-size: 1rem;
-        font-weight: 800;
-        line-height: 1.8;
-        letter-spacing: -0.02em;
+        font-weight: 700;
+        line-height: 1.4;
+        scroll-margin-top: 24px;
+      }
+
+      .subheading:first-child {
+        margin-top: 0;
+      }
+
+      /* One link style everywhere: the text keeps its colour and the accent draws the underline.
+         The inline padding makes each link at least 24px tall without moving the lines. */
+      .section-body a:not(.image-link):not(.link-card),
+      .hero-intro a:not(.image-link),
+      .footer a {
+        margin: 0 -2px;
+        padding: 4px 2px;
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-color: var(--accent);
+        text-decoration-thickness: 1.5px;
+        text-underline-offset: 0.2em;
+      }
+
+      .section-body .more-link {
+        margin: 16px 0 0;
+      }
+
+      .more-link a {
+        font-weight: 600;
       }
 
       .signal-grid,
@@ -858,198 +713,242 @@ __MODIFIED_META__
         list-style: none;
       }
 
-      .signal-grid {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-      }
-
-      .signal-grid li {
-        flex: 1 1 170px;
-        padding: 16px;
-        overflow-wrap: break-word;
-        border-radius: 22px;
-        border: 1px solid var(--ink-008);
-        background: var(--white-092);
-      }
-
-      .signal-grid strong {
-        display: block;
-        margin-bottom: 10px;
-        color: var(--teal);
-        font-size: 0.78rem;
-        font-weight: 800;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-      }
-
+      /* Lists are ruled rows inside their card rather than boxes inside a box. */
       .stack-grid {
         display: flex;
         flex-wrap: wrap;
-        gap: 14px;
+        gap: 0 28px;
+      }
+
+      .signal-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 28px;
+      }
+
+      .stack-grid li,
+      .signal-grid li,
+      .detail-list li {
+        min-width: 0;
+        padding: 13px 0;
+        border-top: 1px solid var(--line);
+        color: var(--ink-2);
+        line-height: 1.55;
+        overflow-wrap: break-word;
       }
 
       .stack-grid li {
-        flex: 1 1 220px;
-        padding: 18px;
-        overflow-wrap: break-word;
-        border-radius: 22px;
-        border: 1px solid var(--ink-008);
-        background: var(--white-090);
-        color: var(--ink);
-        font-weight: 500;
+        flex: 1 1 100%;
       }
 
-      /* Card text is regular weight so the README's own bold still stands out. */
-      .stack-grid li strong {
-        font-weight: 800;
+      .signal-grid li {
+        flex: 1 1 calc(50% - 14px);
+        min-width: min(100%, 16rem);
       }
 
-      .detail-list {
+      .signal-name {
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      /* A dated item: the year is a key in its own column, shared with dated tables. */
+      .stack-grid li.entry {
         display: grid;
-        gap: 10px;
+        grid-template-columns: var(--key) minmax(0, 1fr);
+        column-gap: var(--key-gap);
       }
 
-      .detail-list li {
-        position: relative;
-        padding-left: 18px;
+      .entry-key {
+        color: var(--muted);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
       }
 
       .detail-list + p {
-        margin-top: 14px;
+        margin: 0;
+        padding-top: 13px;
+        border-top: 1px solid var(--line);
       }
 
-      .detail-list li::before {
-        content: "";
-        position: absolute;
-        top: calc(0.9em - 4px);
-        left: 0;
-        width: 8px;
-        height: 8px;
-        border-radius: 999px;
-        background: var(--accent);
-      }
-
-      .timeline-list {
-        display: grid;
-        gap: 14px;
+      .table-wrap + p {
+        margin-top: 18px;
       }
 
       .timeline-item {
         display: grid;
-        grid-template-columns: 54px minmax(0, 1fr);
-        gap: 14px;
-        align-items: start;
-        padding: 16px;
-        border-radius: 24px;
-        background: var(--white-088);
-        border: 1px solid var(--ink-008);
+        grid-template-columns: 2.5rem minmax(0, 1fr);
+        gap: 12px;
+        padding: 13px 0;
+        border-top: 1px solid var(--line);
       }
 
-      .timeline-item strong {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 42px;
-        border-radius: 999px;
-        background: var(--accent-soft);
-        color: var(--accent);
-        font-size: 0.82rem;
-        font-weight: 800;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-      }
-
-      .timeline-item span {
+      .timeline-item > strong {
         color: var(--muted);
-        line-height: 1.7;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .timeline-item > span {
+        color: var(--ink-2);
+        line-height: 1.55;
       }
 
       .quote-block {
-        margin: 18px 0;
-        padding: 20px 22px;
-        border-left: 4px solid var(--accent);
-        border-radius: 0 20px 20px 0;
-        background: var(--accent-soft);
+        margin: 16px 0;
+        padding: 2px 0 2px 16px;
+        border-left: 2px solid var(--accent);
       }
 
       .quote-block p {
         margin: 0;
         color: var(--ink);
-        font-size: 1.02rem;
       }
 
       .link-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 14px;
+        gap: 12px;
       }
 
       .link-card {
         display: grid;
-        gap: 12px;
+        gap: 8px;
         min-height: 100%;
-        padding: 20px;
-        border-radius: 24px;
-        background: linear-gradient(180deg, #172b27 0%, #101b18 100%);
-        color: #f8f4ee;
+        padding: 18px;
+        border-radius: 12px;
+        background: var(--panel);
+        color: var(--panel-ink);
         text-decoration: none;
-        box-shadow: 0 22px 46px var(--ink-018);
       }
 
       .link-card strong {
-        font-size: 1.12rem;
+        color: inherit;
+        font-size: 1.05rem;
       }
 
       .link-card span {
-        color: rgba(248, 244, 238, 0.72);
-        line-height: 1.6;
+        color: var(--panel-muted);
+        line-height: 1.5;
       }
 
       .link-card small {
-        color: #f3c8bc;
-        font-size: 0.78rem;
-        font-weight: 800;
-        letter-spacing: 0.12em;
+        color: var(--panel-muted);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
+      }
+
+      .section-body .badge-row {
+        margin: 0;
+        padding: 12px 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .md-table {
+        width: 100%;
+        border-collapse: collapse;
+        line-height: 1.55;
+      }
+
+      .md-table th,
+      .md-table td {
+        padding: 12px 20px 12px 0;
+        border-top: 1px solid var(--line);
+        color: var(--ink-2);
+        text-align: left;
+        vertical-align: baseline;
+      }
+
+      .md-table th:last-child,
+      .md-table td:last-child {
+        padding-right: 0;
+      }
+
+      .md-table thead th {
+        padding-top: 0;
+        padding-bottom: 8px;
+        border-top: 0;
+        border-bottom: 1px solid var(--line-strong);
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      /* The row header is regular weight so the README's own bold shows inside it. */
+      .md-table tbody th {
+        color: var(--ink);
+        font-weight: 400;
+        white-space: nowrap;
+      }
+
+      .md-table tbody th strong {
+        font-weight: 700;
+      }
+
+      .md-table-stack tbody th {
+        white-space: normal;
+      }
+
+      /* A table whose first column is all years reads as a dated list. Its heading and
+         aria-labelledby already name it, so the header row is kept for screen readers only. */
+      .md-table-dated thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
+      .md-table-dated tbody th {
+        width: calc(var(--key) + var(--key-gap));
+        padding-right: var(--key-gap);
+        color: var(--muted);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .cite-title {
+        color: var(--ink);
+        font-weight: 600;
       }
 
       .footer {
         display: flex;
         flex-wrap: wrap;
-        gap: 14px 22px;
         justify-content: space-between;
-        align-items: center;
-        margin-top: 24px;
-        padding: 18px 6px 0;
-        margin-bottom: 64px;
+        gap: 4px 24px;
+        margin-top: var(--gap);
         color: var(--muted);
-        font-size: 0.92rem;
+        font-size: 0.875rem;
+        line-height: 1.6;
       }
 
       .footer a {
-        color: var(--ink);
-        font-weight: 700;
-        text-decoration: none;
-      }
-
-      .footer-contact {
-        flex-basis: 100%;
-        text-align: center;
-      }
-
-      /* The padding keeps the links at least 24px tall when they stack on phones. */
-      .footer-contact a {
-        display: inline-block;
-        padding: 4px 0;
+        font-weight: 600;
       }
 
       .footer-contact p {
         margin: 0;
       }
 
-      .footer-note {
-        color: var(--accent-text);
+      /* The README centres its closing line; in the footer it sits on the left edge. */
+      .footer-contact [style] {
+        text-align: inherit !important;
+      }
+
+      /* Inline-block keeps an address from breaking in the middle. */
+      .footer-contact a {
+        display: inline-block;
       }
 
       .skip-link {
@@ -1061,8 +960,8 @@ __MODIFIED_META__
         background: var(--ink);
         color: var(--bg);
         text-decoration: none;
-        font-weight: 800;
-        border-radius: 8px;
+        font-weight: 700;
+        border-radius: 6px;
         transform: translateY(-110%);
         transition: transform 160ms ease;
       }
@@ -1084,27 +983,21 @@ __MODIFIED_META__
       /* In the hero's corner rather than floating, where it covered text while scrolling. */
       .theme-toggle {
         position: absolute;
-        top: 24px;
-        right: 24px;
+        top: 20px;
+        right: 20px;
         z-index: 2;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 48px;
-        height: 48px;
-        border: 1px solid var(--line);
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 1px solid var(--line-ctl);
         border-radius: 999px;
-        background: var(--surface-strong);
+        background: transparent;
         color: var(--ink);
         cursor: pointer;
-        box-shadow: var(--shadow-md);
-        backdrop-filter: blur(12px);
-        transition: transform 160ms ease, box-shadow 160ms ease;
-      }
-
-      .theme-toggle:hover,
-      .theme-toggle:focus-visible {
-        transform: translateY(-2px);
+        transition: background-color 160ms ease;
       }
 
       .theme-toggle-sun { display: none; }
@@ -1119,104 +1012,80 @@ __MODIFIED_META__
       :root[data-theme="light"] .theme-toggle-sun { display: none; }
       :root[data-theme="light"] .theme-toggle-moon { display: block; }
 
-      .table-wrap {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        margin: 18px 0;
-        border-radius: 22px;
-        border: 1px solid var(--line);
-        background: var(--white-088);
-      }
-
-      .md-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.94rem;
-        line-height: 1.7;
-      }
-
-      .md-table th,
-      .md-table td {
-        padding: 12px 18px;
-        text-align: left;
-        border-bottom: 1px solid var(--line);
-      }
-
-      .md-table thead th {
-        font-size: 0.76rem;
-        font-weight: 800;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--accent-text);
-        background: var(--ink-004);
-        white-space: nowrap;
-      }
-
-      .md-table tbody tr:last-child td,
-      .md-table tbody tr:last-child th {
-        border-bottom: none;
-      }
-
-      .md-table tbody tr:hover {
-        background: var(--ink-003);
-      }
-
-      .md-table tbody th {
-        font-weight: 700;
-        white-space: nowrap;
-      }
-
-      .md-table-stack tbody th {
-        white-space: normal;
-      }
-
-      /* Movement only: starting from opacity 0 hid the hero from Largest Contentful Paint. */
-      @keyframes rise-in {
-        from {
-          transform: translateY(22px);
+      /* Hover changes colour only, and only where there is a pointer that hovers. */
+      @media (hover: hover) {
+        .button-primary:hover {
+          background: var(--accent-text);
         }
-        to {
-          transform: translateY(0);
+
+        .button-secondary:hover {
+          border-color: var(--ink);
+        }
+
+        .theme-toggle:hover {
+          background: var(--line);
+        }
+
+        .nav a:hover {
+          color: var(--ink);
+          text-decoration: underline;
+          text-underline-offset: 0.3em;
+        }
+
+        a.output-row:hover .output-name {
+          text-decoration: underline;
+          text-decoration-thickness: 1px;
+          text-underline-offset: 4px;
+        }
+
+        .section-body a:not(.image-link):not(.link-card):hover,
+        .hero-intro a:not(.image-link):hover,
+        .footer a:hover {
+          color: var(--accent-text);
         }
       }
 
-      @media (max-width: 1024px) {
+      /* Full-width cards put their title in a left rail, which shortens the lines beside it. */
+      @media (min-width: 1200px) {
+        .section-card.section-span-12 {
+          display: grid;
+          grid-template-columns: 13rem minmax(0, 1fr);
+          column-gap: 28px;
+          align-items: start;
+        }
+
+        .section-span-12 > .section-body {
+          margin-top: 0;
+          padding-top: 6px;
+        }
+
+        .section-span-12 .section-body > :first-child {
+          margin-top: 0;
+        }
+      }
+
+      @media (min-width: 681px) and (max-width: 940px) {
+        .output-list {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.25rem), 1fr));
+          gap: 0 24px;
+        }
+      }
+
+      /* Stacked, the panel sits right above the sections, so it drops the line that repeats them. */
+      @media (max-width: 940px) {
         .hero {
           grid-template-columns: 1fr;
         }
-      }
 
-      @media (min-width: 681px) and (max-width: 1024px) {
-        .metric-grid {
-          grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.25rem), 1fr));
-        }
-      }
-
-      /* Side-by-side list cards share a height, so their tiles fill it. */
-      @media (min-width: 941px) {
-        .section-card.section-stack {
-          display: flex;
-          flex-direction: column;
+        .hero-latest {
+          display: none;
         }
 
-        .section-stack .section-body {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
+        .output-list {
+          margin-bottom: 0;
         }
 
-        .section-stack .stack-grid {
-          flex: 1;
-        }
-
-        /* Exactly three items: one per row reads better than two short tiles above a wide one. */
-        .section-stack .stack-grid li:first-child:nth-last-child(3),
-        .section-stack .stack-grid li:first-child:nth-last-child(3) ~ li {
-          flex-basis: 100%;
-        }
-      }
-
-      @media (max-width: 940px) {
         .section-card,
         .section-card.section-span-12,
         .section-card.section-span-7,
@@ -1226,48 +1095,83 @@ __MODIFIED_META__
       }
 
       @media (max-width: 680px) {
-        .page {
-          width: min(100vw - 18px, 1160px);
-          padding: 14px 0 34px;
+        :root {
+          --gap: 12px;
+          --key: 3rem;
+          --key-gap: 10px;
         }
 
-        .theme-toggle {
-          top: 14px;
-          right: 14px;
-          width: 44px;
-          height: 44px;
+        .page {
+          width: min(1160px, 100% - 24px);
+          padding: 12px 0 28px;
         }
 
         .hero-main,
         .hero-side,
         .section-card {
-          padding: 20px;
-          border-radius: 24px;
+          padding: 20px 18px;
+          border-radius: 16px;
+        }
+
+        .theme-toggle {
+          top: 12px;
+          right: 12px;
         }
 
         .hero-title {
-          font-size: clamp(2.7rem, 16vw, 4.4rem);
+          font-size: clamp(2.6rem, 15vw, 3.4rem);
+        }
+
+        .hero-role {
+          margin-top: 14px;
+        }
+
+        .hero-role span {
+          display: block;
+        }
+
+        .hero-role span + span {
+          margin: 0;
+          padding: 0;
+          border: 0;
+        }
+
+        .hero-intro p {
+          font-size: 1rem;
+          line-height: 1.6;
+        }
+
+        .cta-row {
+          padding-top: 20px;
+        }
+
+        .nav-wrap {
+          margin-top: 6px;
+        }
+
+        .nav {
+          gap: 0 18px;
+        }
+
+        .nav a {
+          min-height: 40px;
         }
 
         .section-title {
-          font-size: 1.72rem;
-        }
-
-        .timeline-item {
-          grid-template-columns: 1fr;
+          font-size: 1.5rem;
         }
 
         .md-table th,
         .md-table td {
-          padding: 10px;
-          font-size: 0.88rem;
+          padding: 10px 10px 10px 0;
+          font-size: 0.875rem;
         }
 
         .md-table thead th {
           white-space: normal;
-          letter-spacing: 0.06em;
         }
 
+        /* Tables with three or more columns become one block per row, each cell led by its column name. */
         .md-table-stack thead {
           position: absolute;
           width: 1px;
@@ -1288,30 +1192,37 @@ __MODIFIED_META__
 
         .md-table-stack tr {
           padding: 10px 0;
-          border-bottom: 1px solid var(--line);
-        }
-
-        .md-table-stack tbody tr:last-child {
-          border-bottom: none;
+          border-top: 1px solid var(--line);
         }
 
         .md-table-stack tbody th,
         .md-table-stack td {
-          padding: 3px 14px;
-          border-bottom: none;
+          padding: 1px 0;
+          border-top: 0;
           text-align: left !important;
           white-space: normal;
         }
 
-        .md-table-stack tbody th[data-label]::before,
+        .md-table-stack tbody th {
+          font-size: 1rem;
+        }
+
         .md-table-stack td[data-label]::before {
-          content: attr(data-label);
+          content: attr(data-label) ":";
+          margin-right: 0.35em;
+          color: var(--muted);
+        }
+
+        .badge-row > .image-link-badge:first-child,
+        .badge-row > .badge-chip:first-child {
+          display: flex;
+          width: fit-content;
+          margin-bottom: 4px;
+        }
+
+        .footer,
+        .footer > span {
           display: block;
-          color: var(--accent-text);
-          font-size: 0.72rem;
-          font-weight: 800;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
         }
       }
 
@@ -1324,107 +1235,181 @@ __MODIFIED_META__
         }
       }
 
+      @page {
+        margin: 14mm 15mm;
+      }
+
       @media print {
         /* Paper is always light, whichever theme is on screen. */
         :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
           color-scheme: light;
-          --ink: #102522;
-          --muted: #45544f;
+          --bg: #fff;
+          --surface: #fff;
+          --ink: #000;
+          --ink-2: #222;
+          --muted: #555;
           --line: #ccc;
-          --accent: #ca5a3f;
-          --accent-text: #a8452d;
-          --accent-soft: rgba(202, 90, 63, 0.14);
-          --teal: #0f766e;
-          --ink-003: transparent;
-          --ink-004: transparent;
-          --ink-008: #ccc;
-          --ink-010: #ccc;
-          --ink-028: #999;
-          --white-088: #fff;
-          --white-090: #fff;
-          --white-092: #fff;
+          --line-strong: #999;
+          --line-ctl: #999;
+          --accent: #888;
+          --accent-text: #000;
         }
-
-        .section-card.section-links,
-        .section-card.section-focus,
-        .section-card.section-collaboration { background: #fff; }
 
         *, *::before, *::after {
           animation: none !important;
           transition: none !important;
         }
 
+        html, body {
+          background: #fff;
+        }
+
         body {
-          background: #fff;
-          color: #000;
-          font-size: 11pt;
-          line-height: 1.5;
+          font-size: 10pt;
         }
 
-        body::before { display: none; }
-
-        .page { width: 100%; padding: 0; }
-
-        .hero { grid-template-columns: 1fr; }
-
-        .hero-main, .hero-side, .section-card {
-          backdrop-filter: none;
-          box-shadow: none;
-          background: #fff;
-          border: 1px solid #ccc;
+        .page {
+          width: 100%;
+          padding: 0;
         }
 
-        .hero-main::after, .hero-side::after { display: none; }
-
-        .hero-title { font-size: 28pt; }
-        .section-title { font-size: 16pt; }
-
-        .hero-side {
-          background: #f5f5f5;
-          color: #000;
+        /* The panel repeats what the sections list, and the nav and toggle do nothing on paper. */
+        .hero-side, .nav-wrap, .theme-toggle {
+          display: none;
         }
-        .hero-side .eyebrow { color: #666; }
-        .hero-side .eyebrow::before { background: #999; }
-        .hero-side h2 { color: #000; }
-        .hero-latest, .hero-latest a { color: #000; }
-        .hero-latest-label { color: #555; }
-        .metric-card { background: #eee; color: #000; }
-        .metric-card small { color: #555; }
 
-        .content-grid { display: block; }
+        .hero, .content-grid, .section-card.section-span-12 {
+          display: block;
+        }
+
+        .hero-main, .section-card {
+          padding: 0;
+          border: 0;
+          border-radius: 0;
+          background: none;
+        }
+
+        .hero-title {
+          padding: 0;
+          font-size: 26pt;
+        }
+
+        .hero-intro p {
+          font-size: 10.5pt;
+        }
+
+        .cta-row {
+          display: block;
+          padding-top: 8pt;
+          font-size: 9pt;
+        }
+
         .section-card,
         .section-card.section-span-12,
         .section-card.section-span-7,
         .section-card.section-span-5 {
-          margin-bottom: 16pt;
+          margin: 0 0 10pt;
+          padding-top: 8pt;
+          border-top: 0.75pt solid #999;
+        }
+
+        .section-title {
+          font-size: 13pt;
+        }
+
+        .section-body,
+        .section-span-12 > .section-body {
+          margin-top: 5pt;
+          padding-top: 0;
+        }
+
+        .stack-grid li, .signal-grid li, .detail-list li, .timeline-item, .section-body .badge-row {
+          padding: 3pt 0;
+          border: 0;
+        }
+
+        .detail-list + p {
+          padding-top: 3pt;
+          border: 0;
+        }
+
+        .subheading {
+          margin: 8pt 0 2pt;
+        }
+
+        .md-table {
+          font-size: 9.5pt;
+          line-height: 1.45;
+        }
+
+        .md-table th, .md-table td {
+          padding: 3pt 8pt 3pt 0;
+          border: 0;
+        }
+
+        .md-table thead th {
+          padding-bottom: 2pt;
+          border: 0;
+        }
+
+        .section-body a:not(.image-link):not(.link-card), .hero-intro a:not(.image-link), .footer a {
+          margin: 0;
+          padding: 0;
         }
 
         .link-card {
-          background: #f5f5f5;
+          padding: 0;
+          background: none;
           color: #000;
-          box-shadow: none;
         }
-        .link-card span { color: #333; }
-        .link-card small { color: #666; }
+
+        .link-card span, .link-card small {
+          color: #555;
+        }
 
         a[href^="http"]::after {
           content: " (" attr(href) ")";
           font-size: 0.8em;
           font-weight: 400;
-          color: #666;
-          word-break: break-all;
-        }
-        a.image-link::after, .nav a::after, a.button::after,
-        a.link-card::after { content: none; }
-
-        .nav-wrap, .cta-row, .tag-list, .theme-toggle {
-          display: none;
+          color: #555;
+          overflow-wrap: anywhere;
         }
 
-        .section-card, img, h1, h2, h3 {
+        a.image-link::after {
+          content: none;
+        }
+
+        /* Each profile link prints as its name and address on a line of its own. */
+        a.button {
+          display: block;
+          min-height: 0;
+          padding: 0;
+          border: 0;
+          background: none;
+          color: #000;
+          line-height: 1.5;
+        }
+
+        a.button::after {
+          content: "  " attr(href);
+          font-size: 1em;
+          font-weight: 400;
+          color: #555;
+        }
+
+        .footer {
+          display: block;
+          margin: 8pt 0 0;
+          padding-top: 6pt;
+          border-top: 0.75pt solid #999;
+          font-size: 8.5pt;
+        }
+
+        tr, li, .badge-row, img {
           page-break-inside: avoid;
           break-inside: avoid;
         }
+
         h1, h2, h3 {
           page-break-after: avoid;
           break-after: avoid;
@@ -1432,7 +1417,7 @@ __MODIFIED_META__
       }
     </style>
     <noscript><style>.theme-toggle{display:none}</style></noscript>
-    <script>(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})()</script>
+    <script>(function(){try{var t=localStorage.getItem('theme');if(t){document.documentElement.setAttribute('data-theme',t);var c=t==='dark'?'__THEME_COLOR_DARK__':'__THEME_COLOR_LIGHT__';document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',c);});}}catch(e){}})()</script>
     <script type="application/ld+json">__STRUCTURED_DATA__</script>
   </head>
   <body>
@@ -1446,17 +1431,13 @@ __MODIFIED_META__
             <svg class="theme-toggle-moon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
           <div class="hero-copy">
-            <p class="eyebrow">Academic Researcher</p>
-            <h1 class="hero-title">__TITLE____ALT_NAME_HTML__</h1>
-            <div class="hero-intro">__INTRO_HTML__</div>
-            <div class="tag-list">__TAG_HTML__</div>
+            <h1 class="hero-title">__TITLE____ALT_NAME_HTML__</h1>__ROLE_HTML____INTRO_HTML__
             <div class="cta-row">__CTA_HTML__</div>
           </div>
         </div>
-        <section class="hero-side" aria-labelledby="at-a-glance">
-          <p class="eyebrow" id="at-a-glance">At a glance</p>
-          <h2>__HERO_SIDE_HEADING__</h2>
-          <div class="metric-grid">__METRIC_HTML__</div>__LATEST_HTML__
+        <section class="hero-side" aria-labelledby="outputs-title">
+          <h2 id="outputs-title">__HERO_SIDE_HEADING__</h2>
+          __METRIC_HTML____LATEST_HTML__
         </section>
       </section>
 
@@ -1466,10 +1447,10 @@ __CONTENT_SECTION__
     </main>
 
       <footer class="footer">__FOOTER_CONTACT_HTML__
-        <span>Maintained in <a href="__REPO_URL__" target="_blank" rel="noreferrer">the profile repository</a> and published as static output.</span>__BUILD_STAMP_HTML__
+        <span>Built from the <a href="__REPO_URL__" target="_blank" rel="noreferrer">README on GitHub</a>.__BUILD_STAMP_HTML__</span>
       </footer>
     </div>
-    <script>(function(){var b=document.getElementById('theme-toggle');if(!b)return;var r=document.documentElement;function dark(){var c=r.getAttribute('data-theme');return c==='dark'||(c!=='light'&&window.matchMedia('(prefers-color-scheme:dark)').matches);}function sync(){b.setAttribute('aria-pressed',dark()?'true':'false');}sync();var m=window.matchMedia('(prefers-color-scheme:dark)');if(m.addEventListener)m.addEventListener('change',sync);b.addEventListener('click',function(){var n=dark()?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('theme',n);}catch(e){}sync();});})()</script>
+    <script>(function(){var b=document.getElementById('theme-toggle');if(!b)return;var r=document.documentElement;function dark(){var c=r.getAttribute('data-theme');return c==='dark'||(c!=='light'&&window.matchMedia('(prefers-color-scheme:dark)').matches);}function sync(){b.setAttribute('aria-pressed',dark()?'true':'false');}sync();var m=window.matchMedia('(prefers-color-scheme:dark)');if(m.addEventListener)m.addEventListener('change',sync);b.addEventListener('click',function(){var n=dark()?'light':'dark';r.setAttribute('data-theme',n);document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',n==='dark'?'__THEME_COLOR_DARK__':'__THEME_COLOR_LIGHT__');});try{localStorage.setItem('theme',n);}catch(e){}sync();});})()</script>
   </body>
 </html>
 """
@@ -1647,7 +1628,15 @@ def parse_blocks(lines: list[str]) -> list[Block]:
                         aligns.append("left")
             data = [r for i, r in enumerate(rows) if i >= 2] if len(rows) > 1 else []
 
+            # A first column of nothing but years makes the table a dated list: the
+            # year is a key column on the left edge and each entry's title stands out.
+            dated = bool(data) and all(
+                row and YEAR_CELL_RE.match(strip_markdown(row[0]).strip()) for row in data
+            )
+
             def align_attr(col_idx: int) -> str:
+                if dated and col_idx == 0:
+                    return ""
                 if col_idx < len(aligns) and aligns[col_idx] != "left":
                     return f' style="text-align:{aligns[col_idx]}"'
                 return ""
@@ -1670,7 +1659,8 @@ def parse_blocks(lines: list[str]) -> list[Block]:
                 + "".join(
                     (f'<th scope="row"{align_attr(i)}{label_attr(i)}>{render_inline(c)}</th>'
                      if i == 0 else
-                     f"<td{align_attr(i)}{label_attr(i)}>{add_link_context(render_inline(c), c)}</td>")
+                     f"<td{align_attr(i)}{label_attr(i)}>"
+                     f"{add_link_context(render_cited(c) if dated else render_inline(c), c)}</td>")
                     for i, c in enumerate(r)
                 )
                 + "</tr>"
@@ -1679,7 +1669,8 @@ def parse_blocks(lines: list[str]) -> list[Block]:
             blocks.append(Block(
                 kind="html",
                 items=[
-                    f'<div class="table-wrap"><table class="md-table{" md-table-stack" if stack else ""}"><thead><tr>{head_html}</tr></thead>'
+                    f'<div class="table-wrap"><table class="md-table{" md-table-stack" if stack else ""}'
+                    f'{" md-table-dated" if dated else ""}"><thead><tr>{head_html}</tr></thead>'
                     f"<tbody>{body_html}</tbody></table></div>"
                 ],
                 table_data=[header, *data],
@@ -2142,44 +2133,6 @@ def section_span(section: Section) -> str:
     return "section-span-6"
 
 
-def section_label(index: int, section: Section) -> str:
-    heading = section.heading.lower()
-    if "github" in heading:
-        return "GitHub Profile"
-    if heading_has(heading, ("contribution", "activity")):
-        return "Activity"
-    if heading_has(heading, ("research agenda", "research interests", "current directions", "focus", "theme")):
-        return "Research Agenda"
-    if heading_has(heading, NEWS_HEADING_TOKENS):
-        return "Recent Signals"
-    if heading_has(heading, ("publication", "paper", "output")):
-        return "Research Outputs"
-    if heading_has(heading, ("project", "funding", "grant")):
-        return "Projects & Funding"
-    if heading_has(heading, ("education", "training")):
-        return "Training"
-    if heading_has(heading, ("recognition", "award", "service", "membership")):
-        return "Recognition"
-    if heading_has(heading, ("patent", "intellectual property", "ip")):
-        return "Intellectual Property"
-    if heading_has(heading, ("code", "repository", "software", "tool", "open source")):
-        return "Open Source"
-    if heading_has(heading, ("background",)):
-        return "Education & Recognition"
-    if heading_has(heading, ("bio", "biography", "about", "profile")):
-        return "Background"
-
-    labels = {
-        "links": "Connect",
-        "timeline": "Selected Track",
-        "focus": "Research Agenda",
-        "collaboration": "Working Style",
-        "stack": f"Section {index:02d}",
-        "story": f"Section {index:02d}",
-    }
-    return labels[section_variant(section)]
-
-
 def section_item_count(section: Section) -> int:
     count = 0
     for block in section.blocks:
@@ -2295,16 +2248,21 @@ def build_output_metrics(profile: Profile) -> list[MetricCard]:
     Conference Papers" gives one card each, with the span of years in its Year
     column. "Selected" moves from the label to that line ("Selected, 2022-2026"),
     so a partial list is not presented as a total. Patents count their
-    paragraphs and read years from the Granted_YYYY badges.
+    paragraphs and read years from the Granted_YYYY badges. Each card also
+    carries the page's wording of the same facts ("3 selected, 2022-2026") and
+    the anchor of the table or section it counts.
     """
     cards: list[MetricCard] = []
     for section in profile.sections:
         heading = section.heading.lower()
         if heading_has(heading, PUBLICATION_HEADING_TOKENS):
             label = section.heading
+            anchor = section.anchor
             for block in section.blocks:
                 if block.kind == "subheading":
                     label = block.items[0]
+                    # The id render_blocks gives this subheading.
+                    anchor = f"{section.anchor}-{slugify(label)}"
                     continue
                 if not block.table_data or len(block.table_data) < 2:
                     continue
@@ -2319,7 +2277,14 @@ def build_output_metrics(profile: Profile) -> list[MetricCard]:
                 name = re.sub(r"^selected\s+", "", full_name, flags=re.IGNORECASE)
                 qualifier = "Selected" if name != full_name else ""
                 detail = ", ".join(part for part in (qualifier, year_span(years)) if part)
-                cards.append(MetricCard(value=str(len(rows)), label=name, detail=detail))
+                counted = f"{len(rows)} selected" if qualifier else f"{len(rows)} listed"
+                cards.append(MetricCard(
+                    value=str(len(rows)),
+                    label=name,
+                    detail=detail,
+                    href=f"#{anchor}",
+                    note=", ".join(part for part in (counted, year_span(years)) if part),
+                ))
         elif heading_has(heading, PATENT_HEADING_TOKENS):
             count = section_item_count(section)
             if not count:
@@ -2335,6 +2300,8 @@ def build_output_metrics(profile: Profile) -> list[MetricCard]:
                 value=str(count),
                 label=section.heading if count > 1 else section.heading.rstrip("s"),
                 detail=f"Granted {span}" if span else "",
+                href=f"#{section.anchor}",
+                note=f"{count} granted, {span}" if span else f"{count} listed",
             ))
     return cards[:OUTPUT_METRIC_LIMIT]
 
@@ -2379,7 +2346,8 @@ def escape_text(text: str) -> str:
 def autolink_plain_text(text: str) -> str:
     # In the display font a "|" between words reads as a capital I ("AI | Seoul"),
     # so show spaced pipes as the middle dot the page already uses as a separator.
-    text = text.replace(" | ", " \u00b7 ")
+    # The no-break space lets a line end after a separator but never start with one.
+    text = text.replace(" | ", " \u00b7 ").replace(" \u00b7 ", "\u00a0\u00b7 ")
     parts: list[str] = []
     last_index = 0
 
@@ -2436,18 +2404,15 @@ def badge_chip(src: str, alt: str) -> str | None:
         label, (message, color) = "", parts
     else:
         return None
+    # The colour only tells a real badge from other text; the chip itself takes the page's colours.
     color = color.strip()
-    if HEX_COLOR_RE.match(color):
-        background = f"#{color.lower()}"
-    else:
-        background = SHIELDS_NAMED_COLORS.get(color.lower())
-    if not background or not message.strip():
+    if not (HEX_COLOR_RE.match(color) or color.lower() in SHIELDS_NAMED_COLORS) or not message.strip():
         return None
     name = html.escape((alt or f"{label} {message}").strip(), quote=True)
     label_html = f'<span class="badge-chip-label">{html.escape(label.strip())}</span>' if label.strip() else ""
     return (
         f'<span class="badge-chip" role="img" aria-label="{name}">{label_html}'
-        f'<span class="badge-chip-message" style="background-color:{background}">{html.escape(message.strip())}</span></span>'
+        f'<span class="badge-chip-message">{html.escape(message.strip())}</span></span>'
     )
 
 
@@ -2492,6 +2457,22 @@ def add_link_context(rendered: str, source: str) -> str:
         return rendered
     context = html.escape(strip_markdown(match.group(1)).strip().rstrip("."), quote=True)
     return GENERIC_LINK_RE.sub(lambda m: f'<a {m.group(1)} aria-label="{m.group(2)}: {context}">{m.group(2)}</a>', rendered)
+
+
+def render_cited(text: str) -> str:
+    """render_inline, with the first quoted title wrapped so a citation's title stands out."""
+    match = QUOTED_TITLE_RE.search(text)
+    if not match or any(
+        token.start() < edge < token.end()
+        for token in INLINE_TOKEN_RE.finditer(text)
+        for edge in (match.start(), match.end())
+    ):
+        return render_inline(text)
+    return (
+        render_inline(text[: match.start()])
+        + f'<span class="cite-title">{render_inline(match.group(0))}</span>'
+        + render_inline(text[match.end():])
+    )
 
 
 def render_inline(text: str) -> str:
@@ -2542,26 +2523,19 @@ def render_inline(text: str) -> str:
 LABELED_ITEM_RE = re.compile(r"^(\*\*[^*]+\*\*)\s*[:\-]\s*(.+)$", re.DOTALL)
 
 
-def render_labeled_item(item: str) -> str:
-    """Render '**Label**: text' without the separator, since the label is shown as its own line."""
-    match = LABELED_ITEM_RE.match(item.strip())
-    if not match:
-        return render_inline(item)
-    return render_inline(match.group(1)) + render_inline(match.group(2))
-
-
 def render_signal_grid(items: list[str]) -> str:
-    rendered_items = "".join(
-        textwrap.dedent(
-            f"""
-            <li>
-              <strong>Focus {index:02d}</strong>
-              <span>{render_labeled_item(item)}</span>
-            </li>"""
-        ).strip()
-        for index, item in enumerate(items, start=1)
-    )
-    return f'<ul class="signal-grid">{rendered_items}</ul>'
+    """Research themes: '**Name**: text' shows the name on its own line above the text."""
+    rendered_items: list[str] = []
+    for item in items:
+        match = LABELED_ITEM_RE.match(item.strip())
+        if match:
+            rendered_items.append(
+                f'<li><span class="signal-name">{render_inline(match.group(1))}</span> '
+                f"<span>{render_inline(match.group(2))}</span></li>"
+            )
+        else:
+            rendered_items.append(f"<li>{render_inline(item)}</li>")
+    return f'<ul class="signal-grid">{"".join(rendered_items)}</ul>'
 
 
 LONG_WORD_RE = re.compile(r"[A-Za-z0-9_]{18,}")
@@ -2581,8 +2555,21 @@ def soft_wrap_long_words(rendered: str) -> str:
     return re.sub(r">([^<]+)<", lambda m: ">" + LONG_WORD_RE.sub(wrap, m.group(1)) + "<", rendered)
 
 
+YEAR_LABEL_RE = re.compile(r"^\*\*((?:19|20)\d{2})\*\*$")
+
+
 def render_stack_grid(items: list[str]) -> str:
-    rendered_items = "".join(f"<li>{soft_wrap_long_words(render_inline(item))}</li>" for item in items)
+    """A list as ruled rows. When every item starts '**2026**: ...', the years form a key column."""
+    labeled = [LABELED_ITEM_RE.match(item.strip()) for item in items]
+    years = [YEAR_LABEL_RE.match(match.group(1)) if match else None for match in labeled]
+    if items and all(years):
+        rendered_items = "".join(
+            f'<li class="entry"><span class="entry-key">{year.group(1)}</span> '
+            f'<span class="entry-body">{soft_wrap_long_words(render_inline(match.group(2)))}</span></li>'
+            for match, year in zip(labeled, years)
+        )
+    else:
+        rendered_items = "".join(f"<li>{soft_wrap_long_words(render_inline(item))}</li>" for item in items)
     return f'<ul class="stack-grid">{rendered_items}</ul>'
 
 
@@ -2605,6 +2592,9 @@ def render_timeline(items: list[str]) -> str:
     return f'<ol class="timeline-list">{rendered_items}</ol>'
 
 
+# A paragraph that opens with a locally drawn badge, linked or not, such as a patent line.
+BADGE_ROW_RE = re.compile(r'^(?:<a class="image-link image-link-badge"[^>]*>)?<span class="badge-chip"')
+
 TABLE_OPEN = '<div class="table-wrap"><table '
 
 
@@ -2623,7 +2613,14 @@ def render_blocks(blocks: list[Block], id_prefix: str = "", default_label_id: st
             if is_media_only_text(block.items[0]):
                 parts.append(f'<div class="{media_group_class(block.items[0])}">{render_inline(block.items[0])}</div>')
             else:
-                parts.append(f"<p>{add_link_context(render_inline(block.items[0]), block.items[0])}</p>")
+                rendered = add_link_context(render_inline(block.items[0]), block.items[0])
+                if BADGE_ROW_RE.match(rendered):
+                    css_class = ' class="badge-row"'
+                elif INLINE_LINK_RE.fullmatch(block.items[0].strip()):
+                    css_class = ' class="more-link"'
+                else:
+                    css_class = ""
+                parts.append(f"<p{css_class}>{rendered}</p>")
         elif block.kind == "subheading":
             heading_id = "-".join(part for part in (id_prefix, slugify(block.items[0])) if part)
             parts.append(f'<h3 class="subheading" id="{heading_id}">{html.escape(block.items[0])}</h3>')
@@ -2644,7 +2641,10 @@ SPAN_WIDTHS = {"section-span-5": 5, "section-span-6": 6, "section-span-7": 7, "s
 
 
 def layout_section_spans(sections: list[Section]) -> list[str]:
-    """Pack section cards into 12-column rows and widen the last card of each row to fill it."""
+    """Pack section cards into 12-column rows and widen the last card of each row to fill it.
+
+    A row of two list cards is then split 7 to 5 in favour of the longer list.
+    """
     widths = [SPAN_WIDTHS[section_span(section)] for section in sections]
     rows: list[list[int]] = []
     used = 12
@@ -2656,13 +2656,17 @@ def layout_section_spans(sections: list[Section]) -> list[str]:
         used += width
     for row in rows:
         widths[row[-1]] += 12 - sum(widths[i] for i in row)
+        # Two list cards side by side: the longer list gets the wider card, so the pair ends level.
+        if len(row) == 2 and all(section_variant(sections[i]) in {"stack", "focus"} for i in row):
+            first, second = (section_item_count(sections[i]) for i in row)
+            if first != second:
+                widths[row[0]], widths[row[1]] = (7, 5) if first > second else (5, 7)
     return [f"section-span-{width}" for width in widths]
 
 
-def render_section(section: Section, index: int, span_class: str | None = None) -> str:
+def render_section(section: Section, span_class: str | None = None) -> str:
     variant = section_variant(section)
     classes = f"section-card {span_class or section_span(section)} section-{variant}"
-    label = html.escape(section_label(index, section))
     title = html.escape(section.heading)
     title_id = f"{section.anchor}-title"
 
@@ -2724,25 +2728,25 @@ def render_section(section: Section, index: int, span_class: str | None = None) 
     return textwrap.dedent(
         f"""
         <article class="{classes}" id="{section.anchor}">
-          <p class="section-label">{label}</p>
           <h2 class="section-title" id="{title_id}">{title}</h2>
           <div class="section-body">{body_html}</div>
         </article>"""
     ).strip()
 
 
-def render_metric_cards(metrics: list[MetricCard]) -> str:
-    return "".join(
-        textwrap.dedent(
-            f"""
-            <article class="metric-card">
-              <strong>{html.escape(metric.value)}</strong>
-              <span>{html.escape(metric.label)}</span>
-              <small>{html.escape(metric.detail)}</small>
-            </article>"""
-        ).strip()
-        for metric in metrics
-    )
+def render_output_rows(metrics: list[MetricCard]) -> str:
+    """The hero panel's rows: what the profile lists, each a link to that list."""
+    rows: list[str] = []
+    for metric in metrics:
+        inner = (
+            f'<span class="output-name">{html.escape(metric.label)}</span> '
+            f'<span class="output-meta">{html.escape(metric.note or metric.detail)}</span>'
+        )
+        if metric.href:
+            rows.append(f'<li><a class="output-row" href="{html.escape(metric.href, quote=True)}">{inner}</a></li>')
+        else:
+            rows.append(f'<li><span class="output-row">{inner}</span></li>')
+    return f'<ul class="output-list">{"".join(rows)}</ul>'
 
 
 def wrap_svg_lines(text: str, width: int, *, max_lines: int | None = None) -> list[str]:
@@ -2777,8 +2781,10 @@ def render_svg_text_block(lines: list[str], x: int, y: int, line_height: int, cl
     return f'<text class="{class_name}" x="{x}" y="{y}">{tspans}</text>'
 
 
-OG_BODY_WIDTH = 42
+OG_BODY_WIDTH = 44
 OG_BODY_LINES = 3
+# The panel heading when the profile lists publications or patents, on the page and in the preview.
+OG_PANEL_TITLE = "Research outputs"
 
 
 def og_summary(profile: Profile, description: str) -> str:
@@ -2802,40 +2808,33 @@ def og_summary(profile: Profile, description: str) -> str:
 
 
 def render_og_image(profile: Profile, description: str, tags: list[str], metrics: list[MetricCard], canonical_url: str) -> str:
+    """The link preview: the page's own hero, with the name card on the left and the dark panel on the right."""
     title_lines = wrap_svg_lines(profile.title, width=12, max_lines=2)
     description_lines = wrap_svg_lines(og_summary(profile, description), width=OG_BODY_WIDTH, max_lines=OG_BODY_LINES)
-    chips = tags[:4] or ["academic profile"]
+    # A one-line name leaves room, so everything below it moves up.
+    lift = 88 * (2 - len(title_lines))
+    body_y = 328 - lift
 
-    # A one-line name leaves a gap, so the text below it moves up.
-    lift = 46 * (2 - len(title_lines))
-    chip_lines: list[str] = []
-    x = 72
-    y = 452 - lift
-    row_limit = 760
-    for chip in chips:
-        label = truncate(strip_markdown(chip), 30)
-        # About 9.5px per character of 18px bold Manrope, plus 18px padding on each side.
-        width = max(120, min(360, 36 + round(len(label) * 9.5)))
-        if x + width > row_limit:
-            x = 72
-            y += 56
-        chip_lines.extend([
-            f'  <g transform="translate({x} {y})">',
-            f'    <rect width="{width}" height="42" rx="21" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.18)" />',
-            f'    <text class="chip" x="{width / 2:g}" y="27" text-anchor="middle">{html.escape(label)}</text>',
-            '  </g>',
+    # Research themes as ruled rows in two columns, like the page's Research card.
+    theme_lines: list[str] = []
+    themes_y = body_y + 40 * (len(description_lines) - 1) + 52
+    for index, tag in enumerate(tags[:4]):
+        x = 84 + (index % 2) * 335
+        y = themes_y + (index // 2) * 46
+        theme_lines.extend([
+            f'  <rect x="{x}" y="{y}" width="307" height="1" fill="#102522" fill-opacity="0.12" />',
+            f'  <text class="theme" x="{x}" y="{y + 31}">{html.escape(truncate(strip_markdown(tag), 29))}</text>',
         ])
-        x += width + 14
 
-    metric_lines: list[str] = []
-    for index, metric in enumerate(metrics):
-        metric_lines.extend([
-            f'  <g transform="translate(840 {126 + index * 138})">',
-            '    <rect width="288" height="112" rx="28" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.1)" />',
-            f'    <text class="metric-value" x="28" y="48">{html.escape(metric.value)}</text>',
-            f'    <text class="metric-label" x="28" y="74">{html.escape(metric.label.upper())}</text>',
-            f'    <text class="metric-detail" x="28" y="94">{html.escape(metric.detail)}</text>',
-            '  </g>',
+    row_lines: list[str] = []
+    for index, metric in enumerate(metrics[:OUTPUT_METRIC_LIMIT]):
+        top = 148 + index * 92
+        # Without publication or patent sections the rows are plain counts of what the page holds.
+        note = metric.note or f"{metric.value} listed"
+        row_lines.extend([
+            f'  <rect x="834" y="{top}" width="282" height="1" fill="#f8f2ea" fill-opacity="0.16" />',
+            f'  <text class="row-name" x="834" y="{top + 40}">{html.escape(truncate(metric.label, 22))}</text>',
+            f'  <text class="row-meta" x="834" y="{top + 68}">{html.escape(truncate(note, 30))}</text>',
         ])
 
     lines = [
@@ -2843,40 +2842,25 @@ def render_og_image(profile: Profile, description: str, tags: list[str], metrics
         f'  <title id="title">{html.escape(profile.title)} profile preview</title>',
         f'  <desc id="desc">{html.escape(description)}</desc>',
         '  <defs>',
-        '    <linearGradient id="bg" x1="0%" x2="100%" y1="0%" y2="100%">',
-        '      <stop offset="0%" stop-color="#132824" />',
-        '      <stop offset="52%" stop-color="#0f1c1a" />',
-        '      <stop offset="100%" stop-color="#102d28" />',
-        '    </linearGradient>',
-        '    <radialGradient id="coral" cx="18%" cy="8%" r="58%">',
-        '      <stop offset="0%" stop-color="rgba(202,90,63,0.42)" />',
-        '      <stop offset="100%" stop-color="rgba(202,90,63,0)" />',
-        '    </radialGradient>',
-        '    <radialGradient id="teal" cx="88%" cy="0%" r="54%">',
-        '      <stop offset="0%" stop-color="rgba(15,118,110,0.42)" />',
-        '      <stop offset="100%" stop-color="rgba(15,118,110,0)" />',
-        '    </radialGradient>',
         '    <style>',
-        '      .eyebrow { fill: rgba(248, 242, 234, 0.72); font: 800 14px Manrope, Arial, sans-serif; letter-spacing: 0.22em; }',
-        '      .title { fill: #f8f2ea; font: 700 86px Fraunces, Georgia, serif; letter-spacing: -0.06em; }',
-        '      .body { fill: rgba(248, 242, 234, 0.82); font: 500 28px Manrope, Arial, sans-serif; }',
-        '      .chip { fill: #f8f2ea; font: 700 18px Manrope, Arial, sans-serif; }',
-        '      .metric-value { fill: #f8f2ea; font: 700 42px Fraunces, Georgia, serif; letter-spacing: -0.04em; }',
-        '      .metric-label { fill: #f3cab7; font: 800 12px Manrope, Arial, sans-serif; letter-spacing: 0.18em; }',
-        '      .metric-detail { fill: rgba(248, 242, 234, 0.7); font: 500 14px Manrope, Arial, sans-serif; }',
-        '      .url { fill: rgba(248, 242, 234, 0.64); font: 700 16px Manrope, Arial, sans-serif; letter-spacing: 0.08em; }',
+        '      .title { fill: #102522; font: 700 92px Fraunces, Georgia, serif; letter-spacing: -0.05em; }',
+        '      .body { fill: #102522; font: 500 27px Manrope, Arial, sans-serif; }',
+        '      .theme { fill: #33443f; font: 600 21px Manrope, Arial, sans-serif; }',
+        '      .url { fill: #556762; font: 600 18px Manrope, Arial, sans-serif; }',
+        '      .panel-title { fill: #f8f2ea; font: 700 34px Fraunces, Georgia, serif; letter-spacing: -0.03em; }',
+        '      .row-name { fill: #f8f2ea; font: 700 24px Manrope, Arial, sans-serif; }',
+        '      .row-meta { fill: #f8f2ea; fill-opacity: 0.72; font: 500 20px Manrope, Arial, sans-serif; }',
         '    </style>',
         '  </defs>',
-        f'  <rect width="{OG_IMAGE_WIDTH}" height="{OG_IMAGE_HEIGHT}" rx="0" fill="url(#bg)" />',
-        f'  <rect width="{OG_IMAGE_WIDTH}" height="{OG_IMAGE_HEIGHT}" rx="0" fill="url(#coral)" />',
-        f'  <rect width="{OG_IMAGE_WIDTH}" height="{OG_IMAGE_HEIGHT}" rx="0" fill="url(#teal)" />',
-        '  <rect x="36" y="36" width="1128" height="558" rx="36" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.09)" />',
-        '  <text class="eyebrow" x="72" y="88">ACADEMIC RESEARCH PROFILE</text>',
-        f'  {render_svg_text_block(title_lines, 72, 182, 92, "title")}',
-        f'  {render_svg_text_block(description_lines, 72, 322 - lift, 40, "body")}',
-        *chip_lines,
-        *metric_lines,
-        f'  <text class="url" x="72" y="582">{html.escape(canonical_url)}</text>',
+        f'  <rect width="{OG_IMAGE_WIDTH}" height="{OG_IMAGE_HEIGHT}" fill="{THEME_COLOR_LIGHT}" />',
+        '  <rect x="40.5" y="40.5" width="729" height="549" rx="24" fill="#fefaf3" stroke="#102522" stroke-opacity="0.12" />',
+        '  <rect x="790" y="40" width="370" height="550" rx="24" fill="#12211f" />',
+        f'  {render_svg_text_block(title_lines, 80, 250 - lift, 88, "title")}',
+        f'  {render_svg_text_block(description_lines, 84, body_y, 40, "body")}',
+        *theme_lines,
+        f'  <text class="url" x="84" y="556">{html.escape(canonical_url)}</text>',
+        f'  <text class="panel-title" x="834" y="112">{html.escape(OG_PANEL_TITLE if any(metric.href for metric in metrics) else "On this page")}</text>',
+        *row_lines,
         '</svg>',
         '',
     ]
@@ -3399,6 +3383,9 @@ def build_structured_data(
     return payload.replace("<", "\\u003c")
 
 
+ROLE_LINE_RE = re.compile(r"^\*\*([^*]+)\*\*$")
+
+
 def render_site_artifacts(
     markdown: str,
     generated_at: datetime | None = None,
@@ -3419,7 +3406,10 @@ def render_site_artifacts(
     keywords = build_keywords(profile, tags)
     if built_at is not None:
         generated_label = built_at.strftime("%Y-%m-%d %H:%M UTC")
-        build_stamp_html = f'\n        <span><span class="footer-note">Build stamp</span> {generated_label}</span>'
+        build_stamp_html = (
+            f' Updated <time datetime="{built_at.strftime("%Y-%m-%dT%H:%MZ")}" title="{generated_label}">'
+            f'{built_at.strftime("%Y-%m-%d")}</time>'
+        )
     else:
         generated_label = ""
         build_stamp_html = ""
@@ -3434,17 +3424,31 @@ def render_site_artifacts(
         hrefs = {normalize_href(match[2]) for match in LINKED_IMAGE_RE.findall(block.items[0])}
         return bool(hrefs) and hrefs <= cta_hrefs
 
-    intro_html = render_blocks([block for block in profile.intro_blocks if not duplicates_cta(block)])
-    if not intro_html:
+    intro_blocks = [block for block in profile.intro_blocks if not duplicates_cta(block)]
+    # "**Role | Institution**" as the first line of text is the role line under the name.
+    role_html = ""
+    for position, block in enumerate(intro_blocks):
+        if block.kind != "paragraph" or is_media_only_text(block.items[0]):
+            continue
+        role = ROLE_LINE_RE.match(block.items[0].strip())
+        if role:
+            parts = [part.strip() for part in role.group(1).split(" | ") if part.strip()]
+            role_html = (
+                '\n            <p class="hero-role">'
+                + " ".join(f"<span>{render_inline(part)}</span>" for part in parts)
+                + "</p>"
+            )
+            del intro_blocks[position]
+        break
+    intro_html = render_blocks(intro_blocks)
+    if not intro_html and not role_html:
         intro_html = "<p>Profile content is maintained in README.md.</p>"
+    if intro_html:
+        intro_html = f'\n            <div class="hero-intro">{intro_html}</div>'
 
     footer_contact_html = ""
     if profile.footer_blocks:
         footer_contact_html = f'\n        <div class="footer-contact">{render_blocks(profile.footer_blocks)}</div>'
-
-    tag_html = "".join(f'<span class="tag">{render_inline(tag)}</span>' for tag in tags)
-    if not tag_html:
-        tag_html = '<span class="tag">README-driven profile</span>'
 
     cta_links = links[:5]
     cta_html = ""
@@ -3460,13 +3464,11 @@ def render_site_artifacts(
         f'<a href="#{section.anchor}">{html.escape(section.heading)}</a>'
         for section in profile.sections
     )
-    metric_html = render_metric_cards(metrics)
+    metric_html = render_output_rows(metrics)
     section_html = textwrap.indent(
         "\n".join(
-            render_section(section, index, span_class)
-            for index, (section, span_class) in enumerate(
-                zip(profile.sections, layout_section_spans(profile.sections)), start=1
-            )
+            render_section(section, span_class)
+            for section, span_class in zip(profile.sections, layout_section_spans(profile.sections))
         ),
         "        ",
     )
@@ -3489,7 +3491,7 @@ def render_site_artifacts(
         latest_html = f'\n          <p class="hero-latest"><span class="hero-latest-label">Latest</span> {render_inline(latest)}</p>'
 
     if output_metrics:
-        hero_side_heading = "Research outputs"
+        hero_side_heading = OG_PANEL_TITLE
     elif tags:
         # A no-break space keeps each separator on the line of the theme before it.
         hero_side_heading = "\u00a0· ".join(tags[:4])
@@ -3528,7 +3530,8 @@ def render_site_artifacts(
         "__ALT_NAME_HTML__": alt_name_html,
         "__DESCRIPTION__": html.escape(description, quote=True),
         "__KEYWORDS__": html.escape(keywords, quote=True),
-        "__THEME_COLOR__": THEME_COLOR,
+        "__THEME_COLOR_LIGHT__": THEME_COLOR_LIGHT,
+        "__THEME_COLOR_DARK__": THEME_COLOR_DARK,
         "__CANONICAL_URL__": html.escape(canonical_url, quote=True),
         "__SITE_LOCALE__": SITE_LOCALE,
         "__OG_IMAGE_URL__": html.escape(og_image_url, quote=True),
@@ -3539,8 +3542,8 @@ def render_site_artifacts(
             else ""
         ),
         "__STRUCTURED_DATA__": structured_data,
+        "__ROLE_HTML__": role_html,
         "__INTRO_HTML__": intro_html,
-        "__TAG_HTML__": tag_html,
         "__CTA_HTML__": cta_html,
         "__METRIC_HTML__": metric_html,
         "__LATEST_HTML__": latest_html,

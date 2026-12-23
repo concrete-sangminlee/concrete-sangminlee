@@ -122,7 +122,7 @@ Applied machine learning researcher working on robust engineering systems.
     def test_duplicate_id_and_dangling_references(self) -> None:
         page = self.replaced('id="research-title"', 'id="news-title"')
         page = page.replace('href="#code"', 'href="#nowhere"', 1)
-        page = page.replace('aria-labelledby="at-a-glance"', 'aria-labelledby="missing-label"', 1)
+        page = page.replace('aria-labelledby="outputs-title"', 'aria-labelledby="missing-label"', 1)
         errors = self.errors(page)
         self.assertError(errors, 'Duplicate id "news-title"')
         self.assertError(errors, '"#nowhere" has no matching id')
