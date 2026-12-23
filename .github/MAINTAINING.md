@@ -26,7 +26,7 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 
 ## Common edits
 
-**Add a publication.** Add a row at the top of the matching table (Journal Articles or Selected Conference Papers), newest first:
+**Add a publication.** Add a row at the top of the matching table (Selected Journal Articles or Selected Conference Papers), newest first:
 
 ```
 | 2026 | **S.M. Lee**, T. Kang. "Title." *Venue*. [[DOI](https://doi.org/10.xxxx/xxxx)] |
@@ -41,7 +41,7 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 
 **Update News.** Keep about three items, each starting with the year in bold, and link the paper when there is one. The newest item is also shown as "Latest" at the top of the site, so keep it first.
 
-**Counts at the top of the site.** The site's "At a glance" panel counts the rows of each publication table (labelled by its `###` subheading, without "Selected") and the patents, with their year spans. They update by themselves when rows are added.
+**Counts at the top of the site.** The site's "At a glance" panel counts the rows of each publication table (labelled by its `###` subheading; a subheading starting with "Selected" adds "Selected" next to the years) and the patents, with their year spans. They update by themselves when rows are added.
 
 **Edit research areas.** Use `- **Area**: description`. The bold label becomes a tag on the site and a card in the Research section.
 

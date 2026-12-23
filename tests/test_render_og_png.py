@@ -82,6 +82,13 @@ class RenderOgPngTests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertFalse(png.exists())
 
+    def test_site_fonts_are_embedded_for_the_screenshot(self) -> None:
+        styled = MODULE.embed_fonts("<svg><style>.a{}</style></svg>")
+        for family in ("Fraunces", "Manrope"):
+            self.assertIn(f'@font-face{{font-family:"{family}"', styled)
+        self.assertEqual(styled.count("data:font/woff2;base64,"), 2)
+        self.assertTrue(styled.endswith(".a{}</style></svg>"))
+
     def test_missing_svg_is_an_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             code, out = self.run_main(["--svg", str(Path(tmp) / "none.svg")])

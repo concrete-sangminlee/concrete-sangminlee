@@ -43,11 +43,14 @@ OG_IMAGE_WIDTH = 1200
 OG_IMAGE_HEIGHT = 630
 
 AUTOLINK_RE = re.compile(r"https?://\S+|[\w.+-]+@[\w.-]+\.\w+")
-LINKED_IMAGE_RE = re.compile(r"\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)")
-IMAGE_RE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
-INLINE_LINK_RE = re.compile(r"\[([^\[\]]+)\]\(([^)]+)\)")
+# A link target may contain balanced parentheses, as in https://doi.org/10.1061/(ASCE)ST.1943-541X.0002345.
+LINK_TARGET = r"(?:[^()]|\([^()]*\))+"
+LINKED_IMAGE_RE = re.compile(rf"\[!\[([^\]]*)\]\(({LINK_TARGET})\)\]\(({LINK_TARGET})\)")
+IMAGE_RE = re.compile(rf"!\[([^\]]*)\]\(({LINK_TARGET})\)")
+INLINE_LINK_RE = re.compile(rf"\[([^\[\]]+)\]\(({LINK_TARGET})\)")
 INLINE_TOKEN_RE = re.compile(
-    r"(\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)|!\[[^\]]*\]\([^)]+\)|\[[^\[\]]+\]\([^)]+\)|`[^`]+`|\*\*.+?\*\*|(?<![A-Za-z0-9])__.+?__(?![A-Za-z0-9])"
+    rf"(\[!\[[^\]]*\]\({LINK_TARGET}\)\]\({LINK_TARGET}\)|!\[[^\]]*\]\({LINK_TARGET}\)|\[[^\[\]]+\]\({LINK_TARGET}\)|"
+    r"`[^`]+`|\*\*.+?\*\*|(?<![A-Za-z0-9])__.+?__(?![A-Za-z0-9])"
     r"|\*[^*\n]+\*|(?<![A-Za-z0-9_])_[^_\n]+_(?![A-Za-z0-9_]))",
     re.DOTALL,
 )
@@ -164,6 +167,25 @@ __MODIFIED_META__
         unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
       }
 
+      /* System fonts resized to the web fonts' metrics, so the page does not jump when those arrive. */
+      @font-face {
+        font-family: "Manrope Fallback";
+        src: local("Arial"), local("Liberation Sans");
+        size-adjust: 109%;
+        ascent-override: 97.8%;
+        descent-override: 27.5%;
+        line-gap-override: 0%;
+      }
+
+      @font-face {
+        font-family: "Fraunces Fallback";
+        src: local("Times New Roman"), local("Liberation Serif");
+        size-adjust: 110%;
+        ascent-override: 88.9%;
+        descent-override: 23.2%;
+        line-gap-override: 0%;
+      }
+
       :root {
         color-scheme: light dark;
         --bg: #f6efe3;
@@ -256,7 +278,10 @@ __MODIFIED_META__
         }
       }
 
+      :root[data-theme="light"] { color-scheme: light; }
+
       :root[data-theme="dark"] {
+        color-scheme: dark;
         --bg: #0f1c1a;
         --bg-alt: #132522;
         --surface: rgba(26, 51, 48, 0.88);
@@ -315,7 +340,7 @@ __MODIFIED_META__
       body {
         margin: 0;
         min-height: 100vh;
-        font-family: "Manrope", sans-serif;
+        font-family: "Manrope", "Manrope Fallback", sans-serif;
         color: var(--ink);
         background: var(--body-bg);
       }
@@ -432,8 +457,7 @@ __MODIFIED_META__
 
       .hero-title {
         margin: 18px 0 0;
-        max-width: 10ch;
-        font-family: "Fraunces", serif;
+        font-family: "Fraunces", "Fraunces Fallback", serif;
         font-size: clamp(3.1rem, 7vw, 5.8rem);
         line-height: 0.92;
         letter-spacing: -0.06em;
@@ -442,7 +466,7 @@ __MODIFIED_META__
       .hero-alt-name {
         display: block;
         margin-top: 12px;
-        font-family: "Manrope", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+        font-family: "Manrope", "Manrope Fallback", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
         font-size: clamp(1.15rem, 2.2vw, 1.5rem);
         font-weight: 700;
         line-height: 1.2;
@@ -522,14 +546,20 @@ __MODIFIED_META__
 
       .badge-chip {
         display: inline-flex;
+        flex-wrap: wrap;
+        max-width: 100%;
         margin-right: 8px;
-        border-radius: 999px;
+        border-radius: 11px;
         overflow: hidden;
         font-size: 0.72rem;
         font-weight: 700;
         line-height: 1.6;
         letter-spacing: 0.01em;
         vertical-align: 1px;
+        overflow-wrap: anywhere;
+      }
+
+      .nowrap {
         white-space: nowrap;
       }
 
@@ -639,7 +669,7 @@ __MODIFIED_META__
 
       .hero-side h2 {
         margin: 16px 0 0;
-        font-family: "Fraunces", serif;
+        font-family: "Fraunces", "Fraunces Fallback", serif;
         font-size: 2.05rem;
         line-height: 1.02;
         letter-spacing: -0.04em;
@@ -664,7 +694,7 @@ __MODIFIED_META__
       }
 
       .metric-card strong {
-        font-family: "Fraunces", serif;
+        font-family: "Fraunces", "Fraunces Fallback", serif;
         font-size: 2rem;
         line-height: 1;
         letter-spacing: -0.04em;
@@ -742,6 +772,7 @@ __MODIFIED_META__
 
       .section-card {
         grid-column: span 6;
+        scroll-margin-top: 36px;
         padding: 26px;
         background: var(--surface);
         backdrop-filter: blur(12px);
@@ -781,7 +812,7 @@ __MODIFIED_META__
 
       .section-title {
         margin: 10px 0 0;
-        font-family: "Fraunces", serif;
+        font-family: "Fraunces", "Fraunces Fallback", serif;
         font-size: 2rem;
         line-height: 1.05;
         letter-spacing: -0.04em;
@@ -891,7 +922,7 @@ __MODIFIED_META__
       .detail-list li::before {
         content: "";
         position: absolute;
-        top: 0.85rem;
+        top: calc(0.9em - 4px);
         left: 0;
         width: 8px;
         height: 8px;
@@ -1007,6 +1038,10 @@ __MODIFIED_META__
         text-align: center;
       }
 
+      .footer-contact a {
+        display: inline-block;
+      }
+
       .footer-contact p {
         margin: 0;
       }
@@ -1017,7 +1052,7 @@ __MODIFIED_META__
 
       .skip-link {
         position: absolute;
-        top: -48px;
+        top: 0;
         left: 8px;
         z-index: 200;
         padding: 10px 16px;
@@ -1026,11 +1061,12 @@ __MODIFIED_META__
         text-decoration: none;
         font-weight: 800;
         border-radius: 8px;
-        transition: top 160ms ease;
+        transform: translateY(-110%);
+        transition: transform 160ms ease;
       }
 
       .skip-link:focus {
-        top: 8px;
+        transform: translateY(8px);
       }
 
       :focus-visible {
@@ -1128,6 +1164,10 @@ __MODIFIED_META__
         white-space: nowrap;
       }
 
+      .md-table-stack tbody th {
+        white-space: normal;
+      }
+
       /* Movement only: starting from opacity 0 hid the hero from Largest Contentful Paint. */
       @keyframes rise-in {
         from {
@@ -1142,7 +1182,36 @@ __MODIFIED_META__
         .hero {
           grid-template-columns: 1fr;
         }
+      }
 
+      @media (min-width: 681px) and (max-width: 1024px) {
+        .metric-grid {
+          grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        }
+      }
+
+      /* Side-by-side list cards share a height, so their tiles fill it. */
+      @media (min-width: 941px) {
+        .section-card.section-stack {
+          display: flex;
+          flex-direction: column;
+        }
+
+        .section-stack .section-body {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .section-stack .stack-grid {
+          flex: 1;
+        }
+
+        /* Exactly three items: one per row reads better than two short tiles above a wide one. */
+        .section-stack .stack-grid li:first-child:nth-last-child(3),
+        .section-stack .stack-grid li:first-child:nth-last-child(3) ~ li {
+          flex-basis: 100%;
+        }
       }
 
       @media (max-width: 940px) {
@@ -1254,6 +1323,30 @@ __MODIFIED_META__
       }
 
       @media print {
+        /* Paper is always light, whichever theme is on screen. */
+        :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+          color-scheme: light;
+          --ink: #102522;
+          --muted: #45544f;
+          --line: #ccc;
+          --accent: #ca5a3f;
+          --accent-text: #a8452d;
+          --accent-soft: rgba(202, 90, 63, 0.14);
+          --teal: #0f766e;
+          --ink-003: transparent;
+          --ink-004: transparent;
+          --ink-008: #ccc;
+          --ink-010: #ccc;
+          --ink-028: #999;
+          --white-088: #fff;
+          --white-090: #fff;
+          --white-092: #fff;
+        }
+
+        .section-card.section-links,
+        .section-card.section-focus,
+        .section-card.section-collaboration { background: #fff; }
+
         *, *::before, *::after {
           animation: none !important;
           transition: none !important;
@@ -1319,8 +1412,8 @@ __MODIFIED_META__
           color: #666;
           word-break: break-all;
         }
-        .image-link::after, .nav a::after, .button::after,
-        .link-card a::after { content: none; }
+        a.image-link::after, .nav a::after, a.button::after,
+        a.link-card::after { content: none; }
 
         .nav-wrap, .cta-row, .tag-list, .theme-toggle {
           display: none;
@@ -1336,6 +1429,7 @@ __MODIFIED_META__
         }
       }
     </style>
+    <noscript><style>.theme-toggle{display:none}</style></noscript>
     <script>(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})()</script>
     <script type="application/ld+json">__STRUCTURED_DATA__</script>
   </head>
@@ -1373,7 +1467,7 @@ __CONTENT_SECTION__
         <span>Maintained in <a href="__REPO_URL__" target="_blank" rel="noreferrer">the profile repository</a> and published as static output.</span>__BUILD_STAMP_HTML__
       </footer>
     </div>
-    <script>(function(){var b=document.getElementById('theme-toggle');if(!b)return;var r=document.documentElement;function dark(){var c=r.getAttribute('data-theme');return c==='dark'||(c!=='light'&&window.matchMedia('(prefers-color-scheme:dark)').matches);}function sync(){b.setAttribute('aria-pressed',dark()?'true':'false');}sync();b.addEventListener('click',function(){var n=dark()?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('theme',n);}catch(e){}sync();});})()</script>
+    <script>(function(){var b=document.getElementById('theme-toggle');if(!b)return;var r=document.documentElement;function dark(){var c=r.getAttribute('data-theme');return c==='dark'||(c!=='light'&&window.matchMedia('(prefers-color-scheme:dark)').matches);}function sync(){b.setAttribute('aria-pressed',dark()?'true':'false');}sync();var m=window.matchMedia('(prefers-color-scheme:dark)');if(m.addEventListener)m.addEventListener('change',sync);b.addEventListener('click',function(){var n=dark()?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('theme',n);}catch(e){}sync();});})()</script>
   </body>
 </html>
 """
@@ -1652,8 +1746,12 @@ def parse_blocks(lines: list[str]) -> list[Block]:
             html_block.append(stripped)
             continue
 
-        flush_bullets()
-        flush_ordered()
+        # A line that starts nothing new continues an open list item, as on GitHub.
+        open_list = bullets or ordered
+        if open_list:
+            open_list[-1] += f" {stripped}"
+            continue
+
         flush_quote()
         flush_html()
         paragraph.append(stripped)
@@ -1940,9 +2038,9 @@ def summarize_description(profile: Profile, tags: list[str]) -> str:
 
     Search results and link previews shorten long text themselves, so a
     complete sentence reads better than one this page already cut with "...".
-    Paragraphs are kept while they fit; a first paragraph that is too long on
-    its own keeps its opening clause (text before ": "), and only text with
-    no such clause is truncated.
+    Paragraphs are kept while they fit; the first one that does not fit keeps
+    its opening clause (text before ": "). Only a first paragraph with no such
+    clause is truncated.
     """
     cleaned: list[str] = []
     for paragraph in profile.intro:
@@ -1960,14 +2058,12 @@ def summarize_description(profile: Profile, tags: list[str]) -> str:
     for text in cleaned:
         candidate = f"{summary} {text}".strip()
         if len(candidate) > DESCRIPTION_LIMIT:
-            if summary:
-                break
-            head = text.split(": ", 1)[0].rstrip(".")
-            if ": " in text and len(head) < DESCRIPTION_LIMIT:
-                candidate = head + "."
-            else:
-                candidate = truncate(text, DESCRIPTION_LIMIT)
-            summary = candidate
+            head, separator, _ = text.partition(": ")
+            opening = f"{summary} {head.rstrip('.')}.".strip()
+            if separator and len(opening) <= DESCRIPTION_LIMIT:
+                summary = opening
+            elif not summary:
+                summary = truncate(text, DESCRIPTION_LIMIT)
             break
         summary = candidate
     return summary
@@ -1991,18 +2087,28 @@ def build_keywords(profile: Profile, tags: list[str]) -> str:
 
 
 def section_variant(section: Section) -> str:
+    """The card layout for a section.
+
+    "links" and "timeline" can only draw lists, so a section also needs the
+    right content for them; anything else keeps its blocks in "story".
+    """
     heading = section.heading.lower()
-    if is_link_section(section):
+    has_list = any(block.kind in {"list", "ordered_list"} for block in section.blocks)
+    only_lists = has_list and all(block.kind in {"list", "ordered_list"} for block in section.blocks)
+    if is_link_section(section) and only_lists and all(
+        parse_link_item(item) for block in section.blocks for item in block.items
+    ):
         return "links"
-    if any(block.kind == "ordered_list" for block in section.blocks):
-        return "timeline"
-    if heading_has(heading, ("timeline", "experience", "journey", "selected", "featured", "work")):
-        return "timeline"
+    if has_list and not any(block.kind == "html" for block in section.blocks):
+        if any(block.kind == "ordered_list" for block in section.blocks):
+            return "timeline"
+        if heading_has(heading, ("timeline", "experience", "journey", "selected", "featured", "work")):
+            return "timeline"
     if heading_has(heading, ("research", "focus", "theme", "interest", "expertise")):
         return "focus"
     if heading_has(heading, ("collaboration", "services", "approach", "offer")):
         return "collaboration"
-    if section.blocks and all(block.kind in {"list", "ordered_list"} for block in section.blocks):
+    if only_lists:
         return "stack"
     return "story"
 
@@ -2179,8 +2285,9 @@ def build_output_metrics(profile: Profile) -> list[MetricCard]:
     """Counts of what the profile lists: one card per publication table, then patents.
 
     A publication section split into "### Journal Articles" and "### Selected
-    Conference Papers" gives one card each, labelled by the subheading without
-    "Selected", with the span of years in its Year column. Patents count their
+    Conference Papers" gives one card each, with the span of years in its Year
+    column. "Selected" moves from the label to that line ("Selected, 2022-2026"),
+    so a partial list is not presented as a total. Patents count their
     paragraphs and read years from the Granted_YYYY badges.
     """
     cards: list[MetricCard] = []
@@ -2201,8 +2308,11 @@ def build_output_metrics(profile: Profile) -> list[MetricCard]:
                     for cell in (strip_markdown(row[0]).strip(),)
                     if YEAR_CELL_RE.match(cell)
                 ]
-                name = re.sub(r"^selected\s+", "", strip_markdown(label).strip(), flags=re.IGNORECASE)
-                cards.append(MetricCard(value=str(len(rows)), label=name, detail=year_span(years)))
+                full_name = strip_markdown(label).strip()
+                name = re.sub(r"^selected\s+", "", full_name, flags=re.IGNORECASE)
+                qualifier = "Selected" if name != full_name else ""
+                detail = ", ".join(part for part in (qualifier, year_span(years)) if part)
+                cards.append(MetricCard(value=str(len(rows)), label=name, detail=detail))
         elif heading_has(heading, PATENT_HEADING_TOKENS):
             count = section_item_count(section)
             if not count:
@@ -2251,6 +2361,14 @@ def render_anchor(href: str, label: str) -> str:
     return f'<a href="{safe_href}"{attrs}>{safe_label}</a>'
 
 
+YEAR_RANGE_RE = re.compile(r"(?<![\w-])((?:19|20)\d{2}-(?:19|20)\d{2})(?![\w-])")
+
+
+def escape_text(text: str) -> str:
+    """Escape visible text, keeping year ranges such as 2021-2027 on one line."""
+    return YEAR_RANGE_RE.sub(r'<span class="nowrap">\1</span>', html.escape(text))
+
+
 def autolink_plain_text(text: str) -> str:
     # In the display font a "|" between words reads as a capital I ("AI | Seoul"),
     # so show spaced pipes as the middle dot the page already uses as a separator.
@@ -2265,14 +2383,14 @@ def autolink_plain_text(text: str) -> str:
             end -= 1
         linked = token[:end]
         trailing = token[end:]
-        parts.append(html.escape(text[last_index:match.start()]))
+        parts.append(escape_text(text[last_index:match.start()]))
         if linked:
             href = linked if linked.startswith("http") else f"mailto:{linked}"
             parts.append(render_anchor(href, linked))
         parts.append(html.escape(trailing))
         last_index = match.end()
 
-    parts.append(html.escape(text[last_index:]))
+    parts.append(escape_text(text[last_index:]))
     return "".join(parts)
 
 
@@ -2405,9 +2523,9 @@ def render_inline(text: str) -> str:
         elif token.startswith("`"):
             parts.append(f"<code>{html.escape(token[1:-1])}</code>")
         elif token.startswith(("**", "__")):
-            parts.append(f"<strong>{autolink_plain_text(token[2:-2])}</strong>")
+            parts.append(f"<strong>{render_inline(token[2:-2])}</strong>")
         elif token.startswith(("*", "_")):
-            parts.append(f"<em>{autolink_plain_text(token[1:-1])}</em>")
+            parts.append(f"<em>{render_inline(token[1:-1])}</em>")
         last_index = match.end()
 
     parts.append(autolink_plain_text(text[last_index:]))
@@ -2681,21 +2799,23 @@ def render_og_image(profile: Profile, description: str, tags: list[str], metrics
     description_lines = wrap_svg_lines(og_summary(profile, description), width=OG_BODY_WIDTH, max_lines=OG_BODY_LINES)
     chips = tags[:4] or ["academic profile"]
 
+    # A one-line name leaves a gap, so the text below it moves up.
+    lift = 46 * (2 - len(title_lines))
     chip_lines: list[str] = []
     x = 72
-    y = 452
+    y = 452 - lift
     row_limit = 760
     for chip in chips:
         label = truncate(strip_markdown(chip), 30)
-        # About 10.5px per character of 18px bold text, plus 18px padding on each side.
-        width = max(120, min(360, 36 + round(len(label) * 10.5)))
+        # About 9.5px per character of 18px bold Manrope, plus 18px padding on each side.
+        width = max(120, min(360, 36 + round(len(label) * 9.5)))
         if x + width > row_limit:
             x = 72
             y += 56
         chip_lines.extend([
             f'  <g transform="translate({x} {y})">',
             f'    <rect width="{width}" height="42" rx="21" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.18)" />',
-            f'    <text class="chip" x="18" y="27">{html.escape(label)}</text>',
+            f'    <text class="chip" x="{width / 2:g}" y="27" text-anchor="middle">{html.escape(label)}</text>',
             '  </g>',
         ])
         x += width + 14
@@ -2746,7 +2866,7 @@ def render_og_image(profile: Profile, description: str, tags: list[str], metrics
         '  <rect x="36" y="36" width="1128" height="558" rx="36" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.09)" />',
         '  <text class="eyebrow" x="72" y="88">ACADEMIC RESEARCH PROFILE</text>',
         f'  {render_svg_text_block(title_lines, 72, 182, 92, "title")}',
-        f'  {render_svg_text_block(description_lines, 72, 322, 40, "body")}',
+        f'  {render_svg_text_block(description_lines, 72, 322 - lift, 40, "body")}',
         *chip_lines,
         *metric_lines,
         f'  <text class="url" x="72" y="582">{html.escape(canonical_url)}</text>',
@@ -2813,6 +2933,11 @@ def extract_awards(profile: Profile) -> list[str]:
     return awards
 
 
+IN_PROGRESS_RE = re.compile(r"\b(?:expected|present|current|ongoing)\b", re.IGNORECASE)
+# Marks a degree still being studied for; build_structured_data removes it.
+IN_PROGRESS_KEY = "inProgress"
+
+
 def extract_credentials(profile: Profile) -> list[dict[str, object]]:
     credentials: list[dict[str, object]] = []
     for section in profile.sections:
@@ -2876,6 +3001,8 @@ def extract_credentials(profile: Profile) -> list[dict[str, object]]:
                     cred["educationalLevel"] = level
                 elif is_high_school:
                     cred["educationalLevel"] = "High School"
+                if any(IN_PROGRESS_RE.search(cell) for cell in row[1:]):
+                    cred[IN_PROGRESS_KEY] = True
                 credentials.append(cred)
     return credentials
 
@@ -2886,7 +3013,7 @@ PUBLICATION_RE = re.compile(
     r'\*(?P<venue>[^*]+?)\*'
     r'(?P<rest>.*)$'
 )
-DOI_LINK_RE = re.compile(r'\[\[DOI\]\(([^)]+)\)\]')
+DOI_LINK_RE = re.compile(rf"\[\[DOI\]\(({LINK_TARGET})\)\]")
 VOLUME_ISSUE_RE = re.compile(r"^(\d+)\s*\(\s*(\d+)\s*\)$")
 # DOIs also appear inside publisher URLs such as https://ascelibrary.org/doi/10.1061/...
 DOI_VALUE_RE = re.compile(r"\b(10\.\d{4,9}/[^\s?#]+)")
@@ -3019,7 +3146,7 @@ PATENT_ADDITIONAL_TYPE = "https://www.wikidata.org/wiki/Q253623"
 PATENT_NUMBER_RE = re.compile(r"/patent/([A-Z0-9]+)(?:/|$)")
 PATENT_BADGE_YEAR_RE = re.compile(r"Granted[_\s]*(\d{4})")
 PATENT_NAME_RE = re.compile(r"\*\*([^*]+)\*\*")
-PATENT_LINK_RE = re.compile(r"\[\[([^\]]+)\]\(([^)]+)\)\]")
+PATENT_LINK_RE = re.compile(rf"\[\[([^\]]+)\]\(({LINK_TARGET})\)\]")
 PROJECT_RE = re.compile(
     r"^\*\*(?P<name>[^*]+)\*\*\s*\((?P<period>[^)]+)\)\s*:\s*(?P<funder>.+?)\s*$"
 )
@@ -3167,7 +3294,6 @@ def build_structured_data(
             "name": profile.title,
             "url": homepage_url,
             "description": description,
-            "image": {"@id": image_id},
         },
     ]
 
@@ -3193,10 +3319,14 @@ def build_structured_data(
 
     credentials = extract_credentials(profile)
     if credentials:
-        person["hasCredential"] = credentials
+        # A degree in progress gives the affiliation below, but it is not yet a
+        # credential and its student is not yet an alumnus.
+        earned = [cred for cred in credentials if not cred.pop(IN_PROGRESS_KEY, False)]
+        if earned:
+            person["hasCredential"] = earned
         seen_institutions: set[str] = set()
         alumni_of: list[dict[str, str]] = []
-        for cred in credentials:
+        for cred in earned:
             institution_name = cred["recognizedBy"]["name"]  # type: ignore[index]
             if institution_name in seen_institutions:
                 continue
