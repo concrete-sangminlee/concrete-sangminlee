@@ -12,7 +12,7 @@
 
 </div>
 
-Building practical AI tools for infrastructure: structural health monitoring, concrete NDT, wind engineering, and LLM-based retrieval for building codes.
+Building practical AI tools for infrastructure: structural health monitoring, nondestructive testing of concrete, wind engineering, and LLM retrieval for building codes.
 
 ---
 
@@ -26,8 +26,8 @@ Building practical AI tools for infrastructure: structural health monitoring, co
 
 ## Research
 
-- **Structural Health Monitoring**: Anomaly detection and system identification using deep SVDD
-- **Concrete NDT**: Automated impact-echo testing and crack image classification
+- **Structural Health Monitoring**: Anomaly detection and system identification using deep support vector data description (SVDD)
+- **Concrete NDT**: Nondestructive testing (NDT) by automated impact-echo, and crack image classification
 - **Wind Engineering**: Wind pressure prediction and AI-based wind load estimation
 - **AI for Building Codes**: Retrieval and retrieval-augmented generation (RAG) for safety-sensitive building and wind load design codes
 
@@ -35,7 +35,7 @@ Building practical AI tools for infrastructure: structural health monitoring, co
 
 ## Publications
 
-### Journal Articles
+### Selected Journal Articles
 
 | Year | Publication |
 |:----:|-------------|
@@ -57,9 +57,9 @@ Building practical AI tools for infrastructure: structural health monitoring, co
 
 ## Patents
 
-![KR 10-2611457 B1, granted 2023](https://img.shields.io/badge/KR_10--2611457_B1-Granted_2023-0f766e?style=flat-square) **AI-based defect detection system inside concrete members** [[Google Patents](https://patents.google.com/patent/KR102611457B1/en)]
+[![KR 10-2611457 B1, granted 2023](https://img.shields.io/badge/KR_10--2611457_B1-Granted_2023-0f766e?style=flat-square)](https://patents.google.com/patent/KR102611457B1/en) **AI-based defect detection system inside concrete members** [[Google Patents](https://patents.google.com/patent/KR102611457B1/en)]
 
-![KR 10-2480382 B1, granted 2022](https://img.shields.io/badge/KR_10--2480382_B1-Granted_2022-0f766e?style=flat-square) **Wind load estimation system based on artificial intelligence** [[Google Patents](https://patents.google.com/patent/KR102480382B1/en)]
+[![KR 10-2480382 B1, granted 2022](https://img.shields.io/badge/KR_10--2480382_B1-Granted_2022-0f766e?style=flat-square)](https://patents.google.com/patent/KR102480382B1/en) **Wind load estimation system based on artificial intelligence** [[Google Patents](https://patents.google.com/patent/KR102480382B1/en)]
 
 ---
 
@@ -92,7 +92,7 @@ Building practical AI tools for infrastructure: structural health monitoring, co
 - **SNU AI Fellowship** (2025, 2026) · **SNU AI Paper Competition Excellence Award** (2025)
 - SNU AI Graduate School Scholarship (2023, 2024) · Outstanding TA Award (2022) · KCI Presentation Award (2022)
 
-Member of ASCE, ACI, KCI, AIK, KSMI | WEIK Organizing Committee (2025)
+Member of ASCE, ACI, KCI, AIK, KSMI, WEIK | WEIK Organizing Committee (2025)
 
 ---
 

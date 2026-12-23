@@ -180,7 +180,7 @@ Applied researcher.
         self.assertIn('<th scope="col">Degree</th>', table_blocks[0].items[0])
         self.assertIn('<th scope="row" data-label="Degree">Ph.D. in AI</th>', table_blocks[0].items[0])
         self.assertNotIn("<td scope=", table_blocks[0].items[0])
-        self.assertIn('<td data-label="Period">2023-2027</td>', table_blocks[0].items[0])
+        self.assertIn('<td data-label="Period"><span class="nowrap">2023-2027</span></td>', table_blocks[0].items[0])
         self.assertIn('class="md-table md-table-stack"', table_blocks[0].items[0])
         self.assertNotIn("|-----", table_blocks[0].items[0])
 
@@ -734,8 +734,18 @@ ML engineer working on robust systems
 
         long_paragraph = "Building tools for many things: " + "careful sensing and analysis, " * 10 + "and more."
         profile = MODULE.parse_profile(f"# Jane Doe\n\n**Researcher | Lab**\n\n{long_paragraph}\n")
-        # The second paragraph does not fit, so it is left out rather than cut.
+        # The second paragraph does not fit, so only its opening clause is kept.
+        self.assertEqual(
+            MODULE.summarize_description(profile, []), "Researcher \u00b7 Lab. Building tools for many things."
+        )
+        no_clause = "careful sensing and analysis, " * 10 + "and more."
+        profile = MODULE.parse_profile(f"# Jane Doe\n\n**Researcher | Lab**\n\n{no_clause}\n")
+        # Without an opening clause it is left out rather than cut.
         self.assertEqual(MODULE.summarize_description(profile, []), "Researcher \u00b7 Lab.")
+        for opening in ("I build tools. My topics: ", "My interests include: ", "See the list (e.g.: "):
+            # A clause that is not a sentence of its own is left out too.
+            profile = MODULE.parse_profile(f"# Jane Doe\n\n**Researcher | Lab**\n\n{opening}{no_clause}\n")
+            self.assertEqual(MODULE.summarize_description(profile, []), "Researcher \u00b7 Lab.", opening)
         profile = MODULE.parse_profile(f"# Jane Doe\n\n{long_paragraph}\n")
         # A first paragraph that is too long keeps its opening clause.
         self.assertEqual(MODULE.summarize_description(profile, []), "Building tools for many things.")
@@ -1221,7 +1231,7 @@ Researcher.
         cards = [(card.value, card.label, card.detail) for card in MODULE.build_output_metrics(profile)]
         self.assertEqual(cards, [
             ("2", "Journal Articles", "2023-2025"),
-            ("1", "Conference Papers", "2026"),
+            ("1", "Conference Papers", "Selected, 2026"),
             ("2", "Patents", "Granted 2021-2023"),
         ])
         output = MODULE.render_site(md, generated_at=FIXED_AT)
@@ -1231,6 +1241,108 @@ Researcher.
         # Sections are not repeated as truncated preview cards above themselves.
         self.assertNotIn("preview-card", output)
         self.assertNotIn("...", side)
+
+    @staticmethod
+    def person_node(markdown: str) -> dict:
+        output = MODULE.render_site(markdown, generated_at=FIXED_AT)
+        match = re.search(r'<script type="application/ld\+json">(.*?)</script>', output, re.S)
+        return next(n for n in json.loads(match.group(1))["@graph"] if n["@id"].endswith("#person"))
+
+    def test_link_targets_may_contain_parentheses(self) -> None:
+        url = "https://doi.org/10.1061/(ASCE)ST.1943-541X.0002345"
+        self.assertIn(f'<a href="{url}"', MODULE.render_inline(f"[DOI]({url})"))
+        self.assertEqual(MODULE.strip_markdown(f"See [DOI]({url})."), "See DOI.")
+        self.assertIn(f'href="{url}"', MODULE.render_inline(f"[![Badge](https://img.shields.io/badge/a-b-red)]({url})"))
+        md = f"""# Jane Doe
+
+Researcher.
+
+## Publications
+
+| Year | Publication |
+|:----:|-------------|
+| 2020 | **J. Doe**. "Paper title." *J. Structural Engineering* 146(1). [[DOI]({url})] |
+"""
+        output = MODULE.render_site(md, generated_at=FIXED_AT)
+        self.assertIn(f'<a href="{url}"', output)
+        self.assertNotIn("ST.1943-541X.0002345)", output)
+        self.assertIn('"value":"10.1061/(ASCE)ST.1943-541X.0002345"', output.replace('": "', '":"'))
+
+    def test_section_layouts_never_drop_content(self) -> None:
+        table = "| Role | Place |\n|---|---|\n| **Engineer** | Sample Lab |\n"
+        for heading, body, expected in (
+            ("Experience", table, "Sample Lab"),
+            ("Selected Publications", "- One item\n\n" + table, "Sample Lab"),
+            ("Work Experience", "Two years in practice.", "Two years in practice."),
+            ("Contact", "Write to the department office.", "Write to the department office."),
+            ("Contact", "- [Site](https://example.com)\n- Room 101, Building 35", "Room 101, Building 35"),
+            ("Contact", table, "Sample Lab"),
+        ):
+            with self.subTest(heading=heading, body=body):
+                output = MODULE.render_site(f"# Jane Doe\n\nIntro.\n\n## {heading}\n\n{body}\n", generated_at=FIXED_AT)
+                section = output[output.index('id="profile-sections"'):]
+                self.assertIn(expected, section)
+        output = MODULE.render_site("# Jane Doe\n\nIntro.\n\n## Contact\n\n- [Site](https://example.com)\n", generated_at=FIXED_AT)
+        self.assertIn('class="link-card"', output)
+        output = MODULE.render_site("# Jane Doe\n\nIntro.\n\n## Experience\n\n- First role\n", generated_at=FIXED_AT)
+        self.assertIn('class="timeline-item"', output)
+
+    def test_wrapped_list_items_stay_whole(self) -> None:
+        blocks = MODULE.parse_blocks(["- First item", "  continues here", "- Second", "", "Paragraph", "1. One", "   more"])
+        self.assertEqual(
+            [(block.kind, block.items) for block in blocks],
+            [
+                ("list", ["First item continues here", "Second"]),
+                ("paragraph", ["Paragraph"]),
+                ("ordered_list", ["One more"]),
+            ],
+        )
+
+    def test_links_inside_emphasis_are_links(self) -> None:
+        self.assertIn('<strong><a href="https://example.com"', MODULE.render_inline("**[Name](https://example.com)**"))
+        self.assertIn('<em><a href="https://example.com"', MODULE.render_inline("*[Name](https://example.com)*"))
+
+    def test_year_ranges_do_not_wrap_and_urls_are_untouched(self) -> None:
+        self.assertEqual(MODULE.render_inline("(2021-2027)"), '(<span class="nowrap">2021-2027</span>)')
+        url = "https://example.com/2021-2027/report"
+        for text in (f"[Report]({url})", url):
+            self.assertIn(f'href="{url}"', MODULE.render_inline(text))
+            self.assertNotIn("nowrap", MODULE.render_inline(text))
+        self.assertNotIn("nowrap", MODULE.render_inline("KR 10-2611457"))
+
+    def test_degree_in_progress_is_affiliation_not_credential(self) -> None:
+        person = self.person_node("""# Jane Doe
+
+Researcher.
+
+## Background
+
+| Degree | Institution | Period |
+|--------|-------------|--------|
+| **Ph.D.**, AI | New University | 2023-2027 (expected) |
+| **M.S.**, CS | Old University | 2021-2023 |
+""")
+        self.assertEqual(person["affiliation"]["name"], "New University")
+        self.assertEqual([c["name"] for c in person["hasCredential"]], ["M.S. in CS"])
+        self.assertEqual([a["name"] for a in person["alumniOf"]], ["Old University"])
+        self.assertNotIn(MODULE.IN_PROGRESS_KEY, json.dumps(person))
+        # The share card is not a picture of the person.
+        self.assertNotIn("image", person)
+
+    def test_web_fonts_have_metric_matched_fallbacks(self) -> None:
+        output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
+        for family in ("Manrope", "Fraunces"):
+            self.assertIn(f'@font-face{{font-family:"{family} Fallback";', output)
+            stacks = output.count(f'"{family}",')
+            self.assertGreater(stacks, 0)
+            self.assertEqual(output.count(f'"{family}","{family} Fallback",'), stacks)
+
+    def test_print_and_no_script_and_theme_changes(self) -> None:
+        output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
+        printed = output[output.index("@media print"):output.index("</style>")]
+        self.assertIn(':root[data-theme="dark"],:root:not([data-theme="light"]){color-scheme:light;', printed)
+        self.assertIn("<noscript><style>.theme-toggle{display:none}</style></noscript>", output)
+        self.assertIn("m.addEventListener('change',sync)", output)
 
     def test_card_grids_let_a_last_odd_card_fill_its_row(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)

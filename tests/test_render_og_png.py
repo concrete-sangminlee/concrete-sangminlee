@@ -10,6 +10,8 @@ import unittest
 import zlib
 from pathlib import Path
 from unittest import mock
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,6 +83,45 @@ class RenderOgPngTests(unittest.TestCase):
                 code, _ = self.run_main(["--svg", str(svg), "--png", str(png), "--require"])
             self.assertEqual(code, 1)
             self.assertFalse(png.exists())
+
+    def test_site_fonts_are_embedded_for_the_screenshot(self) -> None:
+        styled = MODULE.embed_fonts("<svg><style>.a{}</style></svg>")
+        for family in ("Fraunces", "Manrope"):
+            self.assertIn(f'@font-face{{font-family:"{family}"', styled)
+        self.assertEqual(styled.count("data:font/woff2;base64,"), 2)
+        self.assertTrue(styled.endswith(".a{}</style></svg>"))
+
+    def test_browser_is_given_the_svg_with_fonts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            svg = Path(tmp) / "og-preview.svg"
+            svg.write_text("<svg><style></style></svg>", encoding="utf-8")
+            png = Path(tmp) / "og-preview.png"
+            shown: list[str] = []
+
+            def fake_run(command: list[str], **_: object) -> None:
+                shown.append(Path(url2pathname(urlsplit(command[-1]).path)).read_text(encoding="utf-8"))
+                png.write_bytes(tiny_png(1200, 630))
+
+            with mock.patch.object(MODULE.subprocess, "run", side_effect=fake_run):
+                self.assertTrue(MODULE.rasterize("/bin/chrome", svg, png))
+            self.assertIn("data:font/woff2;base64,", shown[0])
+            # The published SVG stays small.
+            self.assertNotIn("data:font", svg.read_text(encoding="utf-8"))
+
+    def test_missing_font_is_a_notice_locally_and_an_error_in_ci(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            svg = Path(tmp) / "og-preview.svg"
+            svg.write_text("<svg><style></style></svg>", encoding="utf-8")
+            args = ["--svg", str(svg), "--png", str(Path(tmp) / "og-preview.png")]
+            with mock.patch.object(MODULE, "find_browser", return_value="/bin/chrome"), mock.patch.object(
+                MODULE, "FONTS", (("Gone", "400", "gone.woff2"),)
+            ):
+                code, out = self.run_main(args)
+                self.assertEqual(code, 0)
+                self.assertIn("gone.woff2 is missing", out)
+                code, out = self.run_main([*args, "--require"])
+                self.assertEqual(code, 1)
+                self.assertIn("error:", out)
 
     def test_missing_svg_is_an_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

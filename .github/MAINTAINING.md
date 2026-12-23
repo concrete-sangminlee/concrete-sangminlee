@@ -26,7 +26,7 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 
 ## Common edits
 
-**Add a publication.** Add a row at the top of the matching table (Journal Articles or Selected Conference Papers), newest first:
+**Add a publication.** Add a row at the top of the matching table (Selected Journal Articles or Selected Conference Papers), newest first:
 
 ```
 | 2026 | **S.M. Lee**, T. Kang. "Title." *Venue*. [[DOI](https://doi.org/10.xxxx/xxxx)] |
@@ -41,7 +41,7 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 
 **Update News.** Keep about three items, each starting with the year in bold, and link the paper when there is one. The newest item is also shown as "Latest" at the top of the site, so keep it first.
 
-**Counts at the top of the site.** The site's "At a glance" panel counts the rows of each publication table (labelled by its `###` subheading, without "Selected") and the patents, with their year spans. They update by themselves when rows are added.
+**Counts at the top of the site.** The site's "At a glance" panel counts the rows of each publication table (labelled by its `###` subheading; a subheading starting with "Selected" adds "Selected" next to the years) and the patents, with their year spans. They update by themselves when rows are added.
 
 **Edit research areas.** Use `- **Area**: description`. The bold label becomes a tag on the site and a card in the Research section.
 
@@ -89,7 +89,7 @@ Dependabot opens a pull request when a GitHub Action used by the workflows has a
 - shields.io badges without a logo, such as the patent badges, are drawn as HTML on the site instead of loading the image.
 - On every push to `main`, the Deploy workflow runs `make check`, renders the PNG link preview, and publishes `docs/` to GitHub Pages.
 - The build stamp and the site's modified dates come from the last commit that changed `README.md`.
-- The meta description is the intro paragraphs that fit in 220 characters, never cut mid-sentence. The link preview image uses a shorter version.
+- The meta description is the intro paragraphs that fit in 220 characters, never cut mid-sentence. The first paragraph that does not fit keeps only the part before its first colon, if that part reads as a sentence. The link preview image uses a shorter version.
 - The page is canonical for itself (`https://concrete-sangminlee.github.io/concrete-sangminlee/`), as are `og:url` and the preview image URL. Search engines and Lighthouse reject a canonical that points at a different page.
 - The site publishes no `sitemap.xml` or `robots.txt`: it is served under a project path, where crawlers only read the main site's files.
 - A Content-Security-Policy meta tag allows only the page's own two inline scripts, by SHA-256 hash, which the build computes. Adding or changing an inline script needs no manual step. Fetches are allowed to this origin only: with none allowed, Lighthouse could not read `/robots.txt` and lowered the SEO score.

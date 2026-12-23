@@ -11,6 +11,9 @@ headless Chromium-family browser to take a 1200x630 screenshot of the SVG.
   google-chrome, google-chrome-stable, chromium, chromium-browser and
   microsoft-edge on PATH.
   GitHub-hosted Ubuntu runners ship Google Chrome.
+- The site's fonts are embedded in a temporary copy of the SVG, because the
+  runner does not have Fraunces and Manrope installed. The published SVG stays
+  small and falls back to system fonts.
 - Without --require, a missing browser is only a notice, so local builds work
   on machines that have no browser. With --require (used in CI), a missing
   browser or a wrong-sized image fails the run, because the deployed page would
@@ -20,6 +23,7 @@ headless Chromium-family browser to take a 1200x630 screenshot of the SVG.
 from __future__ import annotations
 
 import argparse
+import base64
 import os
 import shutil
 import struct
@@ -33,6 +37,12 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = ROOT / "docs"
 SVG_PATH = DOCS_DIR / "og-preview.svg"
 PNG_PATH = DOCS_DIR / "og-preview.png"
+FONTS_DIR = ROOT / "assets" / "fonts"
+# family, weight range, file
+FONTS = (
+    ("Fraunces", "100 900", "fraunces-latin.woff2"),
+    ("Manrope", "200 800", "manrope-latin.woff2"),
+)
 WIDTH = 1200
 HEIGHT = 630
 # chrome-headless-shell is a screenshot-only build; prefer it when present.
@@ -76,11 +86,23 @@ def png_size(path: Path) -> tuple[int, int] | None:
     return width, height
 
 
+def embed_fonts(svg: str, fonts_dir: Path = FONTS_DIR) -> str:
+    """Return the SVG with the site's fonts inlined at the start of its <style>."""
+    faces = "".join(
+        f'@font-face{{font-family:"{family}";font-weight:{weights};'
+        f'src:url("data:font/woff2;base64,{base64.b64encode((fonts_dir / name).read_bytes()).decode("ascii")}") format("woff2");}}'
+        for family, weights, name in FONTS
+    )
+    return svg.replace("<style>", "<style>" + faces, 1)
+
+
 def rasterize(browser: str, svg_path: Path, png_path: Path, timeout: float = 60.0) -> bool:
     """Screenshot the SVG at 1200x630. True only if a PNG of exactly that size was written."""
     for headless_flag in HEADLESS_FLAGS:
         png_path.unlink(missing_ok=True)
-        with tempfile.TemporaryDirectory() as profile_dir:
+        with tempfile.TemporaryDirectory() as profile_dir, tempfile.TemporaryDirectory() as svg_dir:
+            styled_svg = Path(svg_dir) / svg_path.name
+            styled_svg.write_text(embed_fonts(svg_path.read_text(encoding="utf-8")), encoding="utf-8")
             command = [
                 browser,
                 headless_flag,
@@ -91,7 +113,7 @@ def rasterize(browser: str, svg_path: Path, png_path: Path, timeout: float = 60.
                 f"--window-size={WIDTH},{HEIGHT}",
                 f"--user-data-dir={profile_dir}",
                 f"--screenshot={png_path}",
-                svg_path.resolve().as_uri(),
+                styled_svg.resolve().as_uri(),
             ]
             try:
                 subprocess.run(command, capture_output=True, timeout=timeout, check=False)
@@ -126,11 +148,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"notice: {message} CI renders it before deploying.")
         return 0
 
-    if rasterize(browser, args.svg, args.png):
-        print(f"Rendered {args.png.name} ({WIDTH}x{HEIGHT}) with {Path(browser).name}.")
-        return 0
-
     message = f"{Path(browser).name} did not produce a {WIDTH}x{HEIGHT} PNG from {args.svg.name}."
+    try:
+        if rasterize(browser, args.svg, args.png):
+            print(f"Rendered {args.png.name} ({WIDTH}x{HEIGHT}) with {Path(browser).name}.")
+            return 0
+    except FileNotFoundError as error:
+        message = f"{error.filename} is missing, so {args.png.name} was not rendered."
     if args.require:
         print(f"error: {message}", file=sys.stderr)
         return 1
