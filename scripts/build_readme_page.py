@@ -1038,8 +1038,10 @@ __MODIFIED_META__
         text-align: center;
       }
 
+      /* The padding keeps the links at least 24px tall when they stack on phones. */
       .footer-contact a {
         display: inline-block;
+        padding: 4px 0;
       }
 
       .footer-contact p {
