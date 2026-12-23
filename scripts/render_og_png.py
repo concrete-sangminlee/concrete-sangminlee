@@ -148,11 +148,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"notice: {message} CI renders it before deploying.")
         return 0
 
-    if rasterize(browser, args.svg, args.png):
-        print(f"Rendered {args.png.name} ({WIDTH}x{HEIGHT}) with {Path(browser).name}.")
-        return 0
-
     message = f"{Path(browser).name} did not produce a {WIDTH}x{HEIGHT} PNG from {args.svg.name}."
+    try:
+        if rasterize(browser, args.svg, args.png):
+            print(f"Rendered {args.png.name} ({WIDTH}x{HEIGHT}) with {Path(browser).name}.")
+            return 0
+    except FileNotFoundError as error:
+        message = f"{error.filename} is missing, so {args.png.name} was not rendered."
     if args.require:
         print(f"error: {message}", file=sys.stderr)
         return 1

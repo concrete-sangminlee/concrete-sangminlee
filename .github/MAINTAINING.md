@@ -89,7 +89,7 @@ Dependabot opens a pull request when a GitHub Action used by the workflows has a
 - shields.io badges without a logo, such as the patent badges, are drawn as HTML on the site instead of loading the image.
 - On every push to `main`, the Deploy workflow runs `make check`, renders the PNG link preview, and publishes `docs/` to GitHub Pages.
 - The build stamp and the site's modified dates come from the last commit that changed `README.md`.
-- The meta description is the intro paragraphs that fit in 220 characters, never cut mid-sentence. The link preview image uses a shorter version.
+- The meta description is the intro paragraphs that fit in 220 characters, never cut mid-sentence. The first paragraph that does not fit keeps only the part before its first colon, if that part reads as a sentence. The link preview image uses a shorter version.
 - The page is canonical for itself (`https://concrete-sangminlee.github.io/concrete-sangminlee/`), as are `og:url` and the preview image URL. Search engines and Lighthouse reject a canonical that points at a different page.
 - The site publishes no `sitemap.xml` or `robots.txt`: it is served under a project path, where crawlers only read the main site's files.
 - A Content-Security-Policy meta tag allows only the page's own two inline scripts, by SHA-256 hash, which the build computes. Adding or changing an inline script needs no manual step. Fetches are allowed to this origin only: with none allowed, Lighthouse could not read `/robots.txt` and lowered the SEO score.

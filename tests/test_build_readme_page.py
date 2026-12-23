@@ -742,6 +742,10 @@ ML engineer working on robust systems
         profile = MODULE.parse_profile(f"# Jane Doe\n\n**Researcher | Lab**\n\n{no_clause}\n")
         # Without an opening clause it is left out rather than cut.
         self.assertEqual(MODULE.summarize_description(profile, []), "Researcher \u00b7 Lab.")
+        for opening in ("I build tools. My topics: ", "My interests include: ", "See the list (e.g.: "):
+            # A clause that is not a sentence of its own is left out too.
+            profile = MODULE.parse_profile(f"# Jane Doe\n\n**Researcher | Lab**\n\n{opening}{no_clause}\n")
+            self.assertEqual(MODULE.summarize_description(profile, []), "Researcher \u00b7 Lab.", opening)
         profile = MODULE.parse_profile(f"# Jane Doe\n\n{long_paragraph}\n")
         # A first paragraph that is too long keeps its opening clause.
         self.assertEqual(MODULE.summarize_description(profile, []), "Building tools for many things.")
@@ -1324,6 +1328,14 @@ Researcher.
         self.assertNotIn(MODULE.IN_PROGRESS_KEY, json.dumps(person))
         # The share card is not a picture of the person.
         self.assertNotIn("image", person)
+
+    def test_web_fonts_have_metric_matched_fallbacks(self) -> None:
+        output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
+        for family in ("Manrope", "Fraunces"):
+            self.assertIn(f'@font-face{{font-family:"{family} Fallback";', output)
+            stacks = output.count(f'"{family}",')
+            self.assertGreater(stacks, 0)
+            self.assertEqual(output.count(f'"{family}","{family} Fallback",'), stacks)
 
     def test_print_and_no_script_and_theme_changes(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)

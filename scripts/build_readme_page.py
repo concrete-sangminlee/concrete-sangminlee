@@ -1186,7 +1186,7 @@ __MODIFIED_META__
 
       @media (min-width: 681px) and (max-width: 1024px) {
         .metric-grid {
-          grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.25rem), 1fr));
         }
       }
 
@@ -2033,14 +2033,19 @@ def extract_tags(profile: Profile, limit: int = 5) -> list[str]:
 DESCRIPTION_LIMIT = 220
 
 
+# A clause before a colon that cannot end a sentence: it spans sentences, opens
+# a parenthesis, or stops at the word that introduces the list.
+OPEN_CLAUSE_RE = re.compile(r"[.!?]\s|\(|\b(?:include|includes|including|are|is|as|following)$", re.IGNORECASE)
+
+
 def summarize_description(profile: Profile, tags: list[str]) -> str:
     """The meta description: whole intro paragraphs, never cut mid-sentence.
 
     Search results and link previews shorten long text themselves, so a
     complete sentence reads better than one this page already cut with "...".
     Paragraphs are kept while they fit; the first one that does not fit keeps
-    its opening clause (text before ": "). Only a first paragraph with no such
-    clause is truncated.
+    its opening clause (text before ": ") when that reads as a sentence. Only a
+    first paragraph with no such clause is truncated.
     """
     cleaned: list[str] = []
     for paragraph in profile.intro:
@@ -2060,7 +2065,7 @@ def summarize_description(profile: Profile, tags: list[str]) -> str:
         if len(candidate) > DESCRIPTION_LIMIT:
             head, separator, _ = text.partition(": ")
             opening = f"{summary} {head.rstrip('.')}.".strip()
-            if separator and len(opening) <= DESCRIPTION_LIMIT:
+            if separator and not OPEN_CLAUSE_RE.search(head) and len(opening) <= DESCRIPTION_LIMIT:
                 summary = opening
             elif not summary:
                 summary = truncate(text, DESCRIPTION_LIMIT)
