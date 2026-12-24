@@ -1099,7 +1099,7 @@ Applied researcher.
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
         self.assertLess(output.index("</main>"), output.index('<footer class="footer">'))
         self.assertIn('aria-pressed="false"', output)
-        self.assertEqual(output.count('aria-hidden="true" focusable="false"'), 2)
+        self.assertEqual(output.count('class="theme-toggle-sun" aria-hidden="true"'), 1)
         self.assertIn("setAttribute('aria-pressed'", output)
 
     def test_hero_drops_badges_that_repeat_the_buttons(self) -> None:
@@ -1414,7 +1414,7 @@ Member of a society.
         policy = match.group(1)
         self.assertLess(output.index("Content-Security-Policy"), output.index("<script"))
         scripts = re.findall(r"<script>(.*?)</script>", output, re.S)
-        self.assertEqual(len(scripts), 2)
+        self.assertEqual(len(scripts), 3)
         for script in scripts:
             digest = base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii")
             self.assertIn(f"'sha256-{digest}'", policy)
@@ -1435,7 +1435,7 @@ Member of a society.
         # One undated item keeps the whole list plain, so the rows stay aligned.
         mixed = MODULE.render_stack_grid(["**2026**: Dated.", "**Name** (2024): Funder"])
         self.assertNotIn("entry", mixed)
-        self.assertIn("<li><strong>2026</strong>: Dated.</li>", mixed)
+        self.assertIn("<strong>2026</strong>: Dated.</li>", mixed)
 
     def test_dated_tables_mark_the_quoted_title(self) -> None:
         md = """# Jane Doe
@@ -1493,6 +1493,83 @@ An ordinary sentence with a [link](https://example.com).
         self.assertIn('<p class="more-link"><a href="https://scholar.google.com"', output)
         self.assertIn('<p>An ordinary sentence with a <a href="https://example.com"', output)
 
+    THEMED = """# Jane Doe
+
+Researcher.
+
+## Research
+
+- **Structural Monitoring**: Anomaly detection with deep one-class models
+- **Wind Engineering**: Pressure prediction
+- **Building Codes**: Retrieval for wind load design codes
+
+## Publications
+
+### Selected Journal Articles
+
+| Year | Publication |
+|:----:|-------------|
+| 2025 | **J. Doe**. "Clustering wind pressure taps." *J. Wind* 1(2). [[DOI](https://doi.org/10.1/a)] |
+| 2024 | **J. Doe**. "Retrieval for design codes." *CONF 2024*. |
+
+## Patents
+
+[![KR 1](https://img.shields.io/badge/KR_1-Granted_2023-0f766e)](https://example.com/1) **Wind load estimation** [[Link](https://example.com/1)]
+
+## Code
+
+- [**WindTool**](https://example.com/w): "Quoted" helper
+- [**other**](https://example.com/o): Unrelated
+"""
+
+    def test_research_areas_link_to_their_work(self) -> None:
+        profile = MODULE.parse_profile(self.THEMED)
+        research = profile.sections[0]
+        themes = {theme.name: [(w.title, w.note) for w in theme.work] for theme in MODULE.build_themes(profile, research)}
+        self.assertEqual(themes["Structural Monitoring"], [])
+        self.assertEqual(themes["Building Codes"], [("Retrieval for design codes", "Journal Articles, 2024")])
+        # "wind load" is in the codes area's text too, but wind is another area's name.
+        self.assertNotIn("Wind load estimation", [title for title, _ in themes["Building Codes"]])
+        output = MODULE.render_site(self.THEMED, generated_at=FIXED_AT)
+        self.assertEqual(output.count('role="tab"'), 3)
+        self.assertEqual(output.count('aria-selected="true">'), 1)
+        ids = re.findall(r'\bid="([^"]+)"', output)
+        self.assertEqual(len(ids), len(set(ids)))
+        for target in re.findall(r'(?:href="#|aria-controls=")([^"]+)"', output):
+            self.assertIn(target, ids)
+        self.assertNotIn('id="work-other"', output)
+
+    def test_wind_area_collects_every_kind_of_work(self) -> None:
+        text = self.THEMED.replace("Pressure prediction", "Wind pressure and wind load prediction")
+        profile = MODULE.parse_profile(text)
+        wind = MODULE.build_themes(profile, profile.sections[0])[1]
+        self.assertEqual(
+            [(w.title, w.note) for w in wind.work],
+            [("Clustering wind pressure taps", "Journal Articles, 2025"), ("Wind load estimation", "Patents, granted 2023")],
+        )
+
+    def test_research_without_related_work_stays_a_plain_grid(self) -> None:
+        output = MODULE.render_site(self.THEMED[: self.THEMED.index("## Publications")], generated_at=FIXED_AT)
+        self.assertIn('<ul class="signal-grid">', output)
+        self.assertNotIn('role="tab"', output)
+
+    def test_citations_can_be_copied(self) -> None:
+        output = MODULE.render_site(self.THEMED, generated_at=FIXED_AT)
+        self.assertIn(
+            'data-copy="J. Doe. &quot;Clustering wind pressure taps.&quot; J. Wind 1(2), 2025. https://doi.org/10.1/a"', output
+        )
+        # A venue that names the year does not get it twice.
+        self.assertIn('data-copy="J. Doe. &quot;Retrieval for design codes.&quot; CONF 2024."', output)
+        self.assertIn('aria-label="Copy citation: Clustering wind pressure taps"', output)
+
+    def test_everything_shows_without_javascript_and_on_paper(self) -> None:
+        output = MODULE.render_site(self.THEMED, generated_at=FIXED_AT)
+        css = output[output.index("<style>"):output.index("</style>")]
+        self.assertIn(".js .theme-panel:not(.is-open){visibility:hidden}", css)
+        self.assertIn("html:not(.js) .theme-tabs,html:not(.js) .copy", css)
+        printed = css[css.index("@media print"):]
+        self.assertIn(".js .theme-panel:not(.is-open){visibility:visible}", printed)
+
     def test_two_list_cards_split_by_length(self) -> None:
         def section(heading: str, count: int, kind: str = "list") -> object:
             return MODULE.Section(heading=heading, anchor=heading.lower(), blocks=[MODULE.Block(kind=kind, items=["x"] * count)])
@@ -1526,7 +1603,7 @@ An ordinary sentence with a [link](https://example.com).
         # The same two colours are the page background in each theme, and both scripts repaint the bars.
         self.assertIn(f":root{{color-scheme:light dark;--bg:{light};", output)
         self.assertIn(f'[data-theme="dark"]{{color-scheme:dark;--bg:{dark};', output)
-        for script in re.findall(r"<script>(.*?)</script>", output, re.S):
+        for script in re.findall(r"<script>(.*?)</script>", output, re.S)[:2]:
             self.assertIn("meta[name=theme-color]", script)
             self.assertIn(dark, script)
 

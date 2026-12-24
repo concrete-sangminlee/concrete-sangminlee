@@ -45,6 +45,8 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 
 **Edit research areas.** Use `- **Area**: description`. The bold label is the area's name in the Research section, one of the page's keywords, and one of the themes in the link preview image.
 
+The site shows the areas as a list to choose from. Each opens its text and the papers, patents, projects and repositories that belong to it, found by shared words: an item belongs to an area when it shares two telling words with the area's name and text, or one word of its name that no other area uses. To link an item to an area, use the area's words in its title or description. Check the lists after adding an item.
+
 **The line under the name.** The first line of text, written as `**Role | Institution**`, is shown under the name with the role in bold and the institution beside it.
 
 **Code.** Use `- [**repository**](link): what it does`. Leave out counts such as "15 journals": the repositories grow and nothing here updates the number.
@@ -96,4 +98,4 @@ Dependabot opens a pull request when a GitHub Action used by the workflows has a
 - The meta description is the intro paragraphs that fit in 220 characters, never cut mid-sentence. The first paragraph that does not fit keeps only the part before its first colon, if that part reads as a sentence. The link preview image uses a shorter version.
 - The page is canonical for itself (`https://concrete-sangminlee.github.io/concrete-sangminlee/`), as are `og:url` and the preview image URL. Search engines and Lighthouse reject a canonical that points at a different page.
 - The site publishes no `sitemap.xml` or `robots.txt`: it is served under a project path, where crawlers only read the main site's files.
-- A Content-Security-Policy meta tag allows only the page's own two inline scripts, by SHA-256 hash, which the build computes. Adding or changing an inline script needs no manual step. Fetches are allowed to this origin only: with none allowed, Lighthouse could not read `/robots.txt` and lowered the SEO score.
+- A Content-Security-Policy meta tag allows only the page's own three inline scripts, by SHA-256 hash, which the build computes. Adding or changing an inline script needs no manual step. Fetches are allowed to this origin only: with none allowed, Lighthouse could not read `/robots.txt` and lowered the SEO score.
