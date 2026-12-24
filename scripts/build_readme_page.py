@@ -79,6 +79,8 @@ class Section:
     heading: str
     anchor: str
     blocks: list[Block]
+    # Research areas with the work that belongs to them; see build_themes.
+    themes: list[Theme] = field(default_factory=list)
 
 
 @dataclass
@@ -95,6 +97,23 @@ class Profile:
 class Link:
     label: str
     href: str
+
+
+@dataclass
+class Work:
+    """A paper, patent, project or repository on the page, as a research area links to it."""
+
+    title: str
+    anchor: str
+    note: str
+    words: set[str]
+
+
+@dataclass
+class Theme:
+    name: str
+    text: str
+    work: list[Work]
 
 
 @dataclass
@@ -206,6 +225,7 @@ __MODIFIED_META__
         --line-ctl: rgba(16, 37, 34, 0.55);
         --accent: #ca5a3f;
         --accent-text: #a8452d;
+        --mark: #f9dccb;
         --panel: #12211f;
         --panel-ink: #f8f2ea;
         --panel-muted: rgba(248, 242, 234, 0.72);
@@ -229,6 +249,7 @@ __MODIFIED_META__
           --line-ctl: rgba(248, 242, 234, 0.5);
           --accent: #e07050;
           --accent-text: #f29a7f;
+          --mark: #6b3a2c;
           --panel: #0a1412;
         }
       }
@@ -247,6 +268,7 @@ __MODIFIED_META__
         --line-ctl: rgba(248, 242, 234, 0.5);
         --accent: #e07050;
         --accent-text: #f29a7f;
+        --mark: #6b3a2c;
         --panel: #0a1412;
       }
 
@@ -257,6 +279,7 @@ __MODIFIED_META__
       html {
         background: var(--bg);
         scroll-behavior: smooth;
+        scroll-padding-top: 60px;
         -webkit-text-size-adjust: 100%;
         text-size-adjust: 100%;
       }
@@ -473,8 +496,33 @@ __MODIFIED_META__
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
-        margin-top: auto;
-        padding-top: 28px;
+      }
+
+      /* A line that rings like an impact-echo signal when a pointer strikes it. */
+      .signal {
+        display: block;
+        width: 100%;
+        height: 40px;
+        margin: auto 0 12px;
+        overflow: visible;
+        touch-action: pan-y;
+      }
+
+      .signal path {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 1.5px;
+        vector-effect: non-scaling-stroke;
+      }
+
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
       }
 
       .button {
@@ -582,19 +630,44 @@ __MODIFIED_META__
 
       /* Section links are plain text on a rule, so they do not read as more buttons. */
       .nav-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 5;
         margin-top: 12px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
       }
 
+      /* One row at every width: it scrolls sideways on phones and follows the current section. */
       .nav {
+        position: relative;
         display: flex;
-        flex-wrap: wrap;
-        gap: 0 24px;
-        border-bottom: 1px solid var(--line);
+        gap: 24px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .nav::-webkit-scrollbar {
+        display: none;
+      }
+
+      .nav::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100px;
+        height: 2px;
+        background: var(--accent);
+        transform: translateX(var(--x, 0)) scaleX(var(--w, 0));
+        transform-origin: 0 50%;
+        transition: transform 220ms ease;
       }
 
       .nav a {
         display: inline-flex;
         align-items: center;
+        flex: none;
         min-height: 44px;
         color: var(--muted);
         font-size: 0.9375rem;
@@ -602,8 +675,13 @@ __MODIFIED_META__
         text-decoration: none;
       }
 
-      .nav a:focus-visible {
+      .nav a:focus-visible,
+      .nav a[aria-current] {
         color: var(--ink);
+      }
+
+      .nav a:focus-visible {
+        outline-offset: -3px;
       }
 
       .content-grid {
@@ -616,7 +694,6 @@ __MODIFIED_META__
       .section-card {
         grid-column: span 6;
         min-width: 0;
-        scroll-margin-top: 24px;
       }
 
       .section-card.section-span-12 {
@@ -675,7 +752,6 @@ __MODIFIED_META__
         font-size: 1rem;
         font-weight: 700;
         line-height: 1.4;
-        scroll-margin-top: 24px;
       }
 
       .subheading:first-child {
@@ -750,6 +826,133 @@ __MODIFIED_META__
       .signal-name {
         display: block;
         margin-bottom: 2px;
+      }
+
+      /* Research areas: a list of names on the left, the chosen area's text and work on the right. */
+      .themes {
+        display: grid;
+        grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+        gap: 0 36px;
+        align-items: start;
+      }
+
+      html:not(.js) .themes {
+        display: block;
+      }
+
+      html:not(.js) .theme-tabs,
+      html:not(.js) .copy,
+      .js .theme-name {
+        display: none;
+      }
+
+      .theme-tabs {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .theme-tab {
+        position: relative;
+        display: block;
+        width: 100%;
+        min-height: 48px;
+        padding: 11px 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+        background: none;
+        color: var(--muted);
+        font: inherit;
+        font-weight: 600;
+        line-height: 1.5;
+        text-align: left;
+        cursor: pointer;
+        transition: color 160ms ease, padding 160ms ease;
+      }
+
+      .theme-tab::before {
+        content: "";
+        position: absolute;
+        inset: 14px auto 14px 0;
+        width: 3px;
+        background: var(--accent);
+        transform: scaleY(0);
+        transition: transform 160ms ease;
+      }
+
+      .theme-tab[aria-selected="true"] {
+        padding-left: 14px;
+        color: var(--ink);
+        font-weight: 700;
+      }
+
+      .theme-tab[aria-selected="true"]::before {
+        transform: none;
+      }
+
+      /* The panels share one cell, so the card keeps the tallest panel's height and nothing below moves. */
+      .js .theme-panels {
+        display: grid;
+      }
+
+      .js .theme-panel {
+        grid-area: 1 / 1;
+        min-width: 0;
+      }
+
+      .js .theme-panel:not(.is-open) {
+        visibility: hidden;
+      }
+
+      .theme-panel p {
+        margin: 0;
+        padding: 12px 0;
+        color: var(--ink);
+      }
+
+      .theme-name {
+        margin: 16px 0 0;
+        font-size: 1rem;
+      }
+
+      .theme-work {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .theme-work li {
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+        line-height: 1.5;
+      }
+
+      .theme-work span {
+        display: block;
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+
+      .copy {
+        min-height: 28px;
+        margin: 0 0 0 6px;
+        padding: 0 4px;
+        border: 0;
+        background: none;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.875rem;
+        cursor: pointer;
+      }
+
+      /* The item a link on this page led to is marked like a highlighter stroke. */
+      :target .cite-title,
+      .badge-row:target strong {
+        background: var(--mark);
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
+      }
+
+      li[id^="work-"]:target strong {
+        background: var(--mark);
       }
 
       /* A dated item: the year is a key in its own column, shared with dated tables. */
@@ -1029,8 +1232,16 @@ __MODIFIED_META__
 
         .nav a:hover {
           color: var(--ink);
+        }
+
+        .theme-tab:hover,
+        .copy:hover {
+          color: var(--ink);
+        }
+
+        .copy:hover {
           text-decoration: underline;
-          text-underline-offset: 0.3em;
+          text-underline-offset: 0.2em;
         }
 
         a.output-row:hover .output-name {
@@ -1142,8 +1353,16 @@ __MODIFIED_META__
           line-height: 1.6;
         }
 
-        .cta-row {
-          padding-top: 20px;
+        .signal {
+          margin: 6px 0;
+        }
+
+        .themes {
+          display: block;
+        }
+
+        .theme-tabs {
+          margin-bottom: 8px;
         }
 
         .nav-wrap {
@@ -1151,11 +1370,7 @@ __MODIFIED_META__
         }
 
         .nav {
-          gap: 0 18px;
-        }
-
-        .nav a {
-          min-height: 40px;
+          gap: 20px;
         }
 
         .section-title {
@@ -1275,12 +1490,38 @@ __MODIFIED_META__
         }
 
         /* The panel repeats what the sections list, and the nav and toggle do nothing on paper. */
-        .hero-side, .nav-wrap, .theme-toggle {
+        .hero-side, .nav-wrap, .theme-toggle, .signal, .theme-tabs, .theme-work, .copy {
           display: none;
         }
 
-        .hero, .content-grid, .section-card.section-span-12 {
+        .hero, .content-grid, .section-card.section-span-12, .themes, .js .theme-name {
           display: block;
+        }
+
+        .theme-panels, .js .theme-panels {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 0 20pt;
+        }
+
+        .js .theme-panel {
+          grid-area: auto;
+        }
+
+        .js .theme-panel:not(.is-open) {
+          visibility: visible;
+        }
+
+        .theme-name {
+          margin: 5pt 0 0;
+        }
+
+        .theme-panel p {
+          padding: 0;
+        }
+
+        :target * {
+          background: none !important;
         }
 
         .hero-main, .section-card {
@@ -1418,7 +1659,7 @@ __MODIFIED_META__
       }
     </style>
     <noscript><style>.theme-toggle{display:none}</style></noscript>
-    <script>(function(){try{var t=localStorage.getItem('theme');if(t){document.documentElement.setAttribute('data-theme',t);var c=t==='dark'?'__THEME_COLOR_DARK__':'__THEME_COLOR_LIGHT__';document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',c);});}}catch(e){}})()</script>
+    <script>(function(){document.documentElement.classList.add('js');try{var t=localStorage.getItem('theme');if(t){document.documentElement.setAttribute('data-theme',t);var c=t==='dark'?'__THEME_COLOR_DARK__':'__THEME_COLOR_LIGHT__';document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',c);});}}catch(e){}})()</script>
     <script type="application/ld+json">__STRUCTURED_DATA__</script>
   </head>
   <body>
@@ -1433,6 +1674,7 @@ __MODIFIED_META__
           </button>
           <div class="hero-copy">
             <h1 class="hero-title">__TITLE____ALT_NAME_HTML__</h1>__ROLE_HTML____INTRO_HTML__
+            <svg class="signal" aria-hidden="true" focusable="false" viewBox="0 0 600 40" preserveAspectRatio="none"><path d="M0 20H600"/></svg>
             <div class="cta-row">__CTA_HTML__</div>
           </div>
         </div>
@@ -1446,14 +1688,144 @@ __NAV_SECTION__
 
 __CONTENT_SECTION__
     </main>
+    <p class="visually-hidden" id="status" role="status"></p>
 
       <footer class="footer">__FOOTER_CONTACT_HTML__
         <span>Built from the <a href="__REPO_URL__" target="_blank" rel="noreferrer">README on GitHub</a>.__BUILD_STAMP_HTML__</span>
       </footer>
     </div>
-    <script>(function(){var b=document.getElementById('theme-toggle');if(!b)return;var r=document.documentElement;function dark(){var c=r.getAttribute('data-theme');return c==='dark'||(c!=='light'&&window.matchMedia('(prefers-color-scheme:dark)').matches);}function sync(){b.setAttribute('aria-pressed',dark()?'true':'false');}sync();var m=window.matchMedia('(prefers-color-scheme:dark)');if(m.addEventListener)m.addEventListener('change',sync);b.addEventListener('click',function(){var n=dark()?'light':'dark';r.setAttribute('data-theme',n);document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',n==='dark'?'__THEME_COLOR_DARK__':'__THEME_COLOR_LIGHT__');});try{localStorage.setItem('theme',n);}catch(e){}sync();});})()</script>
+    <script>(function(){var b=document.getElementById('theme-toggle');if(!b)return;var r=document.documentElement;function dark(){var c=r.getAttribute('data-theme');return c==='dark'||(c!=='light'&&window.matchMedia('(prefers-color-scheme:dark)').matches);}function sync(){b.setAttribute('aria-pressed',dark()?'true':'false');}sync();var m=window.matchMedia('(prefers-color-scheme:dark)');if(m.addEventListener)m.addEventListener('change',sync);b.addEventListener('click',function(){var n=dark()?'light':'dark';function paint(){r.setAttribute('data-theme',n);document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',n==='dark'?'__THEME_COLOR_DARK__':'__THEME_COLOR_LIGHT__');});sync();}try{localStorage.setItem('theme',n);}catch(e){}if(document.startViewTransition&&!window.matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(paint);else paint();});})()</script>
+    <script>__PAGE_SCRIPT__</script>
   </body>
 </html>
+"""
+
+
+# The page's behaviour: section tracking, research tabs, copying citations and the hero line.
+# Everything it adds is optional; without it the page shows all content in place.
+PAGE_SCRIPT = """
+(function () {
+  var still = window.matchMedia('(prefers-reduced-motion:reduce)');
+  function all(selector, root) { return [].slice.call((root || document).querySelectorAll(selector)); }
+
+  // Section links: mark the section being read.
+  var nav = document.querySelector('.nav');
+  if (nav) {
+    var links = all('a', nav), current = null, chosen = null, waiting = false;
+    var targets = links.map(function (a) { return document.getElementById(a.hash.slice(1)); });
+    var mark = function (link) {
+      if (link !== current) {
+        if (current) current.removeAttribute('aria-current');
+        current = link;
+        if (link) {
+          link.setAttribute('aria-current', 'true');
+          nav.scrollTo({ left: link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth' });
+        }
+      }
+      nav.style.setProperty('--x', (link ? link.offsetLeft : 0) + 'px');
+      nav.style.setProperty('--w', link ? link.offsetWidth / 100 : 0);
+    };
+    var track = function () {
+      waiting = false;
+      var line = 140, found = -1, top = 0;
+      var end = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      targets.forEach(function (target, i) {
+        var y = target ? target.getBoundingClientRect().top : Infinity;
+        // Side-by-side cards share a top edge: the first one counts, unless the other was chosen.
+        if ((y <= line || (end && y < Infinity)) && (found < 0 || y > top + 4)) { found = i; top = y; }
+      });
+      if (chosen !== null && targets[chosen]) {
+        var box = targets[chosen].getBoundingClientRect();
+        if (box.top >= -4 && box.top < window.innerHeight && (end || Math.abs(box.top - top) < 5)) found = chosen;
+      }
+      mark(found < 0 ? null : links[found]);
+    };
+    var ask = function () { if (!waiting) { waiting = true; requestAnimationFrame(track); } };
+    links.forEach(function (a, i) { a.addEventListener('click', function () { chosen = i; ask(); }); });
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', ask);
+    if (document.fonts) document.fonts.ready.then(ask);
+    ask();
+  }
+
+  // Research areas: tabs with arrow keys.
+  all('[role=tablist]').forEach(function (list) {
+    var tabs = all('[role=tab]', list);
+    function open(tab) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on);
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).classList.toggle('is-open', on);
+      });
+    }
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { open(tab); });
+      tab.addEventListener('keydown', function (e) {
+        var step = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: -1 }[e.key];
+        if (step === undefined) return;
+        e.preventDefault();
+        var next = tabs[(step + tabs.length) % tabs.length];
+        open(next);
+        next.focus();
+      });
+    });
+  });
+
+  // Copy a reference.
+  var status = document.getElementById('status');
+  all('.copy').forEach(function (button) {
+    var label = button.textContent, timer;
+    function say(text) {
+      button.textContent = text;
+      status.textContent = text;
+      clearTimeout(timer);
+      timer = setTimeout(function () { button.textContent = label; status.textContent = ''; }, 2000);
+    }
+    button.addEventListener('click', function () {
+      if (!navigator.clipboard) { say('Copy failed'); return; }
+      navigator.clipboard.writeText(button.dataset.copy).then(function () { say('Copied'); }, function () { say('Copy failed'); });
+    });
+  });
+
+  // The hero line: a string fixed at both ends, struck by the pointer. The wave runs out,
+  // reflects at the ends and dies away, as an impact echo does.
+  var svg = document.querySelector('.signal');
+  if (!svg || !window.requestAnimationFrame) return;
+  var path = svg.querySelector('path'), N = 120, y = [], v = [], running = false, last = 0;
+  for (var i = 0; i <= N; i++) { y.push(0); v.push(0); }
+  function draw() {
+    var d = '';
+    for (var i = 0; i <= N; i++) d += (i ? 'L' : 'M') + i * 600 / N + ' ' + (20 + Math.max(-18, Math.min(18, y[i]))).toFixed(1);
+    path.setAttribute('d', d);
+  }
+  function frame(now) {
+    var steps = Math.min(6, Math.max(1, Math.round((now - last) / 5))), energy = 0, i;
+    last = now;
+    while (steps--) {
+      for (i = 1; i < N; i++) v[i] = (v[i] + 0.35 * (y[i - 1] + y[i + 1] - 2 * y[i])) * 0.984;
+      for (i = 1; i < N; i++) y[i] += v[i];
+    }
+    for (i = 1; i < N; i++) energy = Math.max(energy, Math.abs(y[i]), Math.abs(v[i]));
+    if (energy < 0.08) { for (i = 0; i <= N; i++) y[i] = v[i] = 0; running = false; } else requestAnimationFrame(frame);
+    draw();
+  }
+  function strike(at, force) {
+    if (still.matches) return;
+    for (var i = 1; i < N; i++) { var d = (i - at * N) / 3; y[i] += force * Math.exp(-d * d); }
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+  }
+  function place(e) { var box = svg.getBoundingClientRect(); return (e.clientX - box.left) / box.width; }
+  var before = null;
+  svg.addEventListener('pointerdown', function (e) { strike(place(e), 16); });
+  svg.addEventListener('pointermove', function (e) {
+    var box = svg.getBoundingClientRect(), side = e.clientY < box.top + box.height / 2 ? 1 : -1;
+    if (before !== null && side !== before) strike(place(e), 12 * before);
+    before = side;
+  });
+  svg.addEventListener('pointerleave', function () { before = null; });
+  setTimeout(function () { strike(0.12, 14); }, 500);
+})();
 """
 
 
@@ -1656,12 +2028,13 @@ def parse_blocks(lines: list[str]) -> list[Block]:
                 for i, c in enumerate(header)
             )
             body_html = "".join(
-                "<tr>"
+                f"<tr{id_attr(r[1]) if dated and len(r) > 1 and QUOTED_TITLE_RE.search(r[1]) else ''}>"
                 + "".join(
                     (f'<th scope="row"{align_attr(i)}{label_attr(i)}>{render_inline(c)}</th>'
                      if i == 0 else
                      f"<td{align_attr(i)}{label_attr(i)}>"
-                     f"{add_link_context(render_cited(c) if dated else render_inline(c), c)}</td>")
+                     f"{add_link_context(render_cited(c) if dated else render_inline(c), c)}"
+                     f"{copy_button(r[0], c) if dated else ''}</td>")
                     for i, c in enumerate(r)
                 )
                 + "</tr>"
@@ -2091,6 +2464,8 @@ def section_variant(section: Section) -> str:
     "links" and "timeline" can only draw lists, so a section also needs the
     right content for them; anything else keeps its blocks in "story".
     """
+    if section.themes:
+        return "themes"
     heading = section.heading.lower()
     has_list = any(block.kind in {"list", "ordered_list"} for block in section.blocks)
     only_lists = has_list and all(block.kind in {"list", "ordered_list"} for block in section.blocks)
@@ -2123,7 +2498,7 @@ def section_span(section: Section) -> str:
     if section_has_media(section):
         return "section-span-12"
     variant = section_variant(section)
-    if variant in {"links", "timeline"}:
+    if variant in {"links", "timeline", "themes"}:
         return "section-span-12"
     if variant == "focus":
         return "section-span-5"
@@ -2570,7 +2945,7 @@ def render_stack_grid(items: list[str]) -> str:
             for match, year in zip(labeled, years)
         )
     else:
-        rendered_items = "".join(f"<li>{soft_wrap_long_words(render_inline(item))}</li>" for item in items)
+        rendered_items = "".join(f"<li{id_attr(item)}>{soft_wrap_long_words(render_inline(item))}</li>" for item in items)
     return f'<ul class="stack-grid">{rendered_items}</ul>'
 
 
@@ -2599,6 +2974,150 @@ BADGE_ROW_RE = re.compile(r'^(?:<a class="image-link image-link-badge"[^>]*>)?<s
 TABLE_OPEN = '<div class="table-wrap"><table '
 
 
+# Words too common in research titles to say what a piece of work is about.
+THEME_STOPWORDS = frozenset(
+    "a an and for from in into of on or the to with by using use used based via at as is are "
+    "ai method model system study analysis approach automated automating engineering research".split()
+)
+CAMEL_RE = re.compile(r"(?<=[a-z])(?=[A-Z])")
+WORK_HEADING_TOKENS = (*PUBLICATION_HEADING_TOKENS, *PATENT_HEADING_TOKENS, "project", "funding", "code", "software", "repository")
+PERIOD_RE = re.compile(r"\((\d{4}(?:-\d{4})?)\)")
+
+
+def theme_words(text: str) -> set[str]:
+    """The telling words of a text, lower case and without a plural s."""
+    words = re.findall(r"[a-z]{2,}", CAMEL_RE.sub(" ", strip_markdown(text)).replace("_", " ").lower())
+    singular = (word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word for word in words)
+    return {word for word in singular if word not in THEME_STOPWORDS}
+
+
+# "**Name** ..." or "[**name**](link) ...", but not a citation, whose bold name is an author's.
+WORK_NAME_RE = re.compile(r"^\[?\*\*([^*]{4,})\*\*(?!\s*[.,])")
+
+
+def work_title(source: str) -> str:
+    """The bold name a patent, project or repository starts with, or else a citation's quoted title."""
+    opening = LINKED_IMAGE_RE.sub("", source, count=1) if source.startswith("[!") else IMAGE_RE.sub("", source, count=1)
+    match = WORK_NAME_RE.match(opening.strip()) or QUOTED_TITLE_RE.search(source)
+    return strip_markdown(match.group(1)).strip().rstrip(".") if match else ""
+
+
+def work_id(source: str) -> str:
+    title = work_title(source)
+    return f"work-{slugify(title)[:60].rstrip('-')}" if title else ""
+
+
+def id_attr(source: str) -> str:
+    anchor = work_id(source)
+    return f' id="{anchor}"' if anchor else ""
+
+
+def collect_work(profile: Profile) -> list[Work]:
+    """Every paper, patent, project and repository the profile lists, in page order."""
+    found: dict[str, Work] = {}
+
+    def add(source: str, kind: str, when: str, text: str) -> None:
+        anchor = work_id(source)
+        if anchor and anchor not in found:
+            found[anchor] = Work(
+                title=work_title(source), anchor=anchor, note=", ".join(part for part in (kind, when) if part),
+                words=theme_words(text),
+            )
+
+    for section in profile.sections:
+        if not heading_has(section.heading.lower(), WORK_HEADING_TOKENS):
+            continue
+        kind = strip_markdown(section.heading)
+        for block in section.blocks:
+            if block.kind == "subheading":
+                kind = re.sub(r"^selected\s+", "", strip_markdown(block.items[0]), flags=re.IGNORECASE)
+            elif block.table_data:
+                for row in block.table_data[1:]:
+                    year = strip_markdown(row[0]).strip() if row else ""
+                    if len(row) > 1 and YEAR_CELL_RE.match(year) and QUOTED_TITLE_RE.search(row[1]):
+                        # The title only: a venue such as "J. Structural Engineering" is not a topic.
+                        add(row[1], kind, year, work_title(row[1]))
+            elif block.kind in {"paragraph", "list"}:
+                for item in block.items:
+                    granted = PATENT_BADGE_YEAR_RE.search(item)
+                    period = PERIOD_RE.search(item)
+                    when = f"granted {granted.group(1)}" if granted else period.group(1) if period else ""
+                    add(item, kind, when, IMAGE_RE.sub("", LINKED_IMAGE_RE.sub("", item)))
+    return list(found.values())
+
+
+def build_themes(profile: Profile, section: Section) -> list[Theme]:
+    """The section's '**Area**: text' items, each with the listed work that shares its words.
+
+    Work belongs to an area when it shares two telling words with the area's name
+    and text, not counting another area's name, or one word of its name that no
+    other area uses. Returns nothing
+    unless every item has that shape and at least two areas have work to show.
+    """
+    items = [item for block in section.blocks if block.kind == "list" for item in block.items]
+    matches = [LABELED_ITEM_RE.match(item.strip()) for item in items]
+    if len(items) < 2 or not all(matches) or any(block.kind != "list" for block in section.blocks):
+        return []
+    names = [theme_words(match.group(1)) for match in matches]
+    words = [theme_words(match.group(0)) for match in matches]
+    work = collect_work(profile)
+    themes = []
+    for index, match in enumerate(matches):
+        others = set().union(*(other for position, other in enumerate(words) if position != index))
+        other_names = set().union(*(name for position, name in enumerate(names) if position != index))
+        own = names[index] - others
+        telling = words[index] - other_names
+        related = [entry for entry in work if entry.words & own or len(entry.words & telling) >= 2]
+        themes.append(Theme(name=strip_markdown(match.group(1)), text=match.group(2), work=related))
+    return themes if sum(bool(theme.work) for theme in themes) >= 2 else []
+
+
+def render_themes(themes: list[Theme], anchor: str) -> str:
+    """Tabs, one per research area. Without JavaScript and on paper every panel shows, with its name."""
+    tabs: list[str] = []
+    panels: list[str] = []
+    for index, theme in enumerate(themes, start=1):
+        tab, panel, first = f"{anchor}-tab-{index}", f"{anchor}-panel-{index}", index == 1
+        state = 'aria-selected="true"' if first else 'aria-selected="false" tabindex="-1"'
+        tabs.append(
+            f'<button class="theme-tab" type="button" role="tab" id="{tab}" aria-controls="{panel}" '
+            f'{state}>{html.escape(theme.name)}</button>'
+        )
+        rows = "".join(
+            f'<li><a href="#{entry.anchor}">{html.escape(entry.title)}</a> <span>{escape_text(entry.note)}</span></li>'
+            for entry in theme.work
+        )
+        panels.append(
+            f'<div class="theme-panel{" is-open" if first else ""}" role="tabpanel" id="{panel}" aria-labelledby="{tab}" tabindex="0">'
+            f'<h3 class="theme-name">{html.escape(theme.name)}</h3><p>{render_inline(theme.text)}</p>'
+            + (f'<ul class="theme-work">{rows}</ul>' if rows else "")
+            + "</div>"
+        )
+    return (
+        f'<div class="themes"><div class="theme-tabs" role="tablist" aria-labelledby="{anchor}-title" aria-orientation="vertical">'
+        f'{"".join(tabs)}</div><div class="theme-panels">{"".join(panels)}</div></div>'
+    )
+
+
+def copy_button(year: str, source: str) -> str:
+    """A button that copies the reference; the page's script does the copying."""
+    title = work_title(source)
+    if not title or not QUOTED_TITLE_RE.search(source):
+        return ""
+    text = html.escape(citation_text(strip_markdown(year).strip(), source), quote=True)
+    label = html.escape(f"Copy citation: {title}", quote=True)
+    return f' <button class="copy" type="button" data-copy="{text}" aria-label="{label}">Copy citation</button>'
+
+
+def citation_text(year: str, source: str) -> str:
+    """A table row as one plain-text reference, with its DOI address in place of the link."""
+    doi = DOI_LINK_RE.search(source)
+    text = strip_markdown(DOI_LINK_RE.sub("", source)).strip()
+    if year not in text:
+        text = f"{text.rstrip('. ')}, {year}."
+    return f"{text} {doi.group(1)}" if doi else text
+
+
 def label_table(table_html: str, label_id: str | None) -> str:
     """Name a rendered table after the heading that introduces it."""
     if not label_id or not table_html.startswith(TABLE_OPEN):
@@ -2621,7 +3140,8 @@ def render_blocks(blocks: list[Block], id_prefix: str = "", default_label_id: st
                     css_class = ' class="more-link"'
                 else:
                     css_class = ""
-                parts.append(f"<p{css_class}>{rendered}</p>")
+                anchor = id_attr(block.items[0]) if "badge-row" in css_class else ""
+                parts.append(f"<p{css_class}{anchor}>{rendered}</p>")
         elif block.kind == "subheading":
             heading_id = "-".join(part for part in (id_prefix, slugify(block.items[0])) if part)
             parts.append(f'<h3 class="subheading" id="{heading_id}">{html.escape(block.items[0])}</h3>')
@@ -2671,7 +3191,9 @@ def render_section(section: Section, span_class: str | None = None) -> str:
     title = html.escape(section.heading)
     title_id = f"{section.anchor}-title"
 
-    if variant == "links":
+    if variant == "themes":
+        body_html = render_themes(section.themes, section.anchor)
+    elif variant == "links":
         link_cards: list[str] = []
         for block in section.blocks:
             if block.kind not in {"list", "ordered_list"}:
@@ -3466,6 +3988,9 @@ def render_site_artifacts(
         for section in profile.sections
     )
     metric_html = render_output_rows(metrics)
+    for section in profile.sections:
+        if section_variant(section) == "focus":
+            section.themes = build_themes(profile, section)
     section_html = textwrap.indent(
         "\n".join(
             render_section(section, span_class)
@@ -3473,6 +3998,17 @@ def render_site_artifacts(
         ),
         "        ",
     )
+
+    # Keep an item's id only where a research area links to it, and only on its first row.
+    linked_work = set(re.findall(r'href="#(work-[^"]*)"', section_html))
+
+    def linked_once(match: re.Match[str]) -> str:
+        if match.group(1) not in linked_work:
+            return ""
+        linked_work.remove(match.group(1))
+        return match.group(0)
+
+    section_html = re.sub(r' id="(work-[^"]*)"', linked_once, section_html)
 
     nav_section_html = ""
     content_section_html = ""
@@ -3542,6 +4078,7 @@ def render_site_artifacts(
             if built_at is not None
             else ""
         ),
+        "__PAGE_SCRIPT__": PAGE_SCRIPT,
         "__STRUCTURED_DATA__": structured_data,
         "__ROLE_HTML__": role_html,
         "__INTRO_HTML__": intro_html,
