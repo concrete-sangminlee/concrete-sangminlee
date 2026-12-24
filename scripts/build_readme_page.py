@@ -3078,9 +3078,10 @@ def render_themes(themes: list[Theme], anchor: str) -> str:
     panels: list[str] = []
     for index, theme in enumerate(themes, start=1):
         tab, panel, first = f"{anchor}-tab-{index}", f"{anchor}-panel-{index}", index == 1
+        state = 'aria-selected="true"' if first else 'aria-selected="false" tabindex="-1"'
         tabs.append(
             f'<button class="theme-tab" type="button" role="tab" id="{tab}" aria-controls="{panel}" '
-            f'aria-selected="{"true" if first else "false"}"{"" if first else " tabindex=\"-1\""}>{html.escape(theme.name)}</button>'
+            f'{state}>{html.escape(theme.name)}</button>'
         )
         rows = "".join(
             f'<li><a href="#{entry.anchor}">{html.escape(entry.title)}</a> <span>{escape_text(entry.note)}</span></li>'
