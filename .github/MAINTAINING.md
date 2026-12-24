@@ -39,11 +39,13 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 - Write the advisor as `T. H.-K. Kang` in journal articles and `T. Kang` in conference proceedings, matching how he publishes in each. The site's structured data treats both forms as one person (`AUTHOR_ALIASES` in `scripts/build_readme_page.py`); add a line there if another co-author's name differs between papers.
 - Link `https://doi.org/<doi>` when the DOI resolves there. If it does not resolve yet, link the publisher's own `/doi/` page instead. The DOI check reports when the DOI starts resolving, so you can switch the link.
 
-**Update News.** Keep about three items, each starting with the year in bold, and link the paper when there is one. The newest item is also shown as "Latest" at the top of the site, so keep it first.
+**Update News.** Keep about three items, each starting with the year in bold, and link the paper when there is one. The site sets the years in a column of their own. The newest item is also shown as "Latest" in the panel at the top of the site on wide screens, so keep it first.
 
-**Counts at the top of the site.** The site's "At a glance" panel counts the rows of each publication table (labelled by its `###` subheading; a subheading starting with "Selected" adds "Selected" next to the years) and the patents, with their year spans. They update by themselves when rows are added.
+**Counts at the top of the site.** The "Research outputs" panel has one row for each publication table (named by its `###` subheading) and one for the patents. Each says what it counts and the span of years, such as "3 selected, 2022-2026" ("listed" when the subheading does not start with "Selected") or "2 granted, 2022-2023", and links to that table. They update by themselves when rows are added.
 
-**Edit research areas.** Use `- **Area**: description`. The bold label becomes a tag on the site and a card in the Research section.
+**Edit research areas.** Use `- **Area**: description`. The bold label is the area's name in the Research section, one of the page's keywords, and one of the themes in the link preview image.
+
+**The line under the name.** The first line of text, written as `**Role | Institution**`, is shown under the name with the role in bold and the institution beside it.
 
 **Code.** Use `- [**repository**](link): what it does`. Leave out counts such as "15 journals": the repositories grow and nothing here updates the number.
 
@@ -86,9 +88,11 @@ Dependabot opens a pull request when a GitHub Action used by the workflows has a
 
 - `docs/` is generated and git-ignored. Do not commit it.
 - Fonts are self-hosted: `assets/fonts/` holds the Fraunces and Manrope latin subsets with their OFL licenses, and the build copies them to `docs/fonts/`. The page makes no requests to other sites.
-- shields.io badges without a logo, such as the patent badges, are drawn as HTML on the site instead of loading the image.
+- shields.io badges without a logo, such as the patent badges, are drawn as HTML on the site instead of loading the image. They take the page's colours in both themes, not the badge's own.
+- A table whose first column is only years, such as the publication tables, is shown as a dated list: the years form a column on the left and each quoted title is set darker. Other tables keep their header row.
+- The link preview image (`og-preview.svg`, rendered to PNG) repeats the top of the page: name, summary and research themes on the left, the "Research outputs" rows on the right.
 - On every push to `main`, the Deploy workflow runs `make check`, renders the PNG link preview, and publishes `docs/` to GitHub Pages.
-- The build stamp and the site's modified dates come from the last commit that changed `README.md`.
+- The footer's "Updated" date and the site's modified dates come from the last commit that changed `README.md`.
 - The meta description is the intro paragraphs that fit in 220 characters, never cut mid-sentence. The first paragraph that does not fit keeps only the part before its first colon, if that part reads as a sentence. The link preview image uses a shorter version.
 - The page is canonical for itself (`https://concrete-sangminlee.github.io/concrete-sangminlee/`), as are `og:url` and the preview image URL. Search engines and Lighthouse reject a canonical that points at a different page.
 - The site publishes no `sitemap.xml` or `robots.txt`: it is served under a project path, where crawlers only read the main site's files.
