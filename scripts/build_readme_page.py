@@ -177,9 +177,9 @@ __MODIFIED_META__
       @font-face {
         font-family: "Manrope Fallback";
         src: local("Arial"), local("Liberation Sans");
-        size-adjust: 109%;
-        ascent-override: 97.8%;
-        descent-override: 27.5%;
+        size-adjust: 104%;
+        ascent-override: 102.5%;
+        descent-override: 28.8%;
         line-gap-override: 0%;
       }
 
@@ -264,6 +264,7 @@ __MODIFIED_META__
       body {
         margin: 0;
         min-height: 100vh;
+        overflow-wrap: break-word;
         font-family: "Manrope", "Manrope Fallback", sans-serif;
         color: var(--ink);
         background: var(--bg);

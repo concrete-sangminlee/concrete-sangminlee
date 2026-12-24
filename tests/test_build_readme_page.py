@@ -1539,6 +1539,11 @@ An ordinary sentence with a [link](https://example.com).
         for gone in ("ACADEMIC RESEARCH PROFILE", "Gradient", 'class="chip"', "metric-value"):
             self.assertNotIn(gone, svg)
 
+    def test_long_words_wrap_anywhere_on_the_page(self) -> None:
+        output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
+        rule = output[output.index("body{"):]
+        self.assertIn("overflow-wrap:break-word", rule[: rule.index("}")])
+
     def test_page_has_no_entrance_animation_or_decoration(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
         css = output[output.index("<style>"):output.index("</style>")]
