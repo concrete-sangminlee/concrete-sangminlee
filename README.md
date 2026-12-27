@@ -18,6 +18,7 @@ Building practical AI tools for infrastructure: structural health monitoring, no
 
 ## News
 
+- **2026**: Successfully defended the Ph.D. dissertation in December.
 - **2026**: [CoMuRAG](https://doi.org/10.1145/3805696.3846051), on retrieval for safety-sensitive Korean building codes, published at *JCDL 2026*.
 - **2026**: Awarded the SNU AI Fellowship for the second year in a row.
 - **2025**: Journal articles published in *J. Nondestructive Evaluation*, *ACI Structural J.*, and *J. Structural Engineering*.
