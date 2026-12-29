@@ -846,7 +846,7 @@ __MODIFIED_META__
       /* Research areas: a list of names on the left, the chosen area's text and work on the right. */
       .themes {
         display: grid;
-        grid-template-columns: minmax(0, min(15rem, 38%)) minmax(0, 1fr);
+        grid-template-columns: minmax(0, min(15rem, 41%)) minmax(0, 1fr);
         gap: 0 36px;
         align-items: start;
       }
@@ -1196,6 +1196,14 @@ __MODIFIED_META__
 
       .footer-contact a {
         white-space: nowrap;
+      }
+
+      /* In em, so it follows the reader's text size: at 200% on a phone the address has to wrap. */
+      @media (max-width: 16em) {
+        .footer-contact a {
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
       }
 
       .skip-link {
@@ -1873,7 +1881,7 @@ __CONTENT_SECTION__
 
 
 # The page's behaviour: section tracking, research tabs, copying citations and the hero line.
-# Everything it adds is optional; without it the page shows all content in place.
+# With JavaScript off the page shows all content in place.
 PAGE_SCRIPT = """
 (function () {
   var still = window.matchMedia('(prefers-reduced-motion:reduce)');
@@ -1895,6 +1903,7 @@ PAGE_SCRIPT = """
       // On phones areas open under their names. A longer one may have closed above this name,
       // so keep the name where it was tapped, then bring in what opened if it is off the screen.
       window.scrollBy({ top: tab.getBoundingClientRect().top - top, behavior: 'instant' });
+      tab.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       if (shown.getBoundingClientRect().top >= tab.getBoundingClientRect().bottom - 1) shown.scrollIntoView({ block: 'nearest' });
     }
     tabs.forEach(function (tab, i) {
@@ -1904,8 +1913,8 @@ PAGE_SCRIPT = """
         if (step === undefined || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault();
         var next = tabs[(step + tabs.length) % tabs.length];
+        next.focus({ preventScroll: true });
         open(next);
-        next.focus();
       });
     });
   });
@@ -2530,7 +2539,15 @@ def build_cta_priority(label: str) -> tuple[int, str]:
     return len(priority), lower
 
 
+def is_profile_site(link: Link) -> bool:
+    """The badge that lint requires, whose link is the person's homepage."""
+    return link.label.strip().lower() == "profile site"
+
+
 def pick_primary_url(links: list[Link]) -> str:
+    for link in links:
+        if is_profile_site(link) and link.href.startswith("http"):
+            return link.href
     preferred_tokens = ("profile", "site", "homepage", "portfolio")
     for link in links:
         lower = link.label.lower()
@@ -2925,7 +2942,7 @@ def render_anchor(href: str, label: str) -> str:
     return f'<a href="{safe_href}"{attrs}>{safe_label}</a>'
 
 
-YEAR_RANGE_RE = re.compile(r"(?<![\w-])((?:19|20)\d{2}-(?:19|20)\d{2}(?: \(expected\))?)(?![\w-])")
+YEAR_RANGE_RE = re.compile(r"(?<![\w-])((?:19|20)\d{2}-(?:19|20)\d{2})(?![\w-])")
 
 
 # A pair of straight quotes around words; an inch mark such as 5" has no partner.
@@ -3240,9 +3257,16 @@ def id_attr(source: str) -> str:
 
 def singular(heading: str) -> str:
     """"Journal Articles" as the label of one item: "Journal Article"."""
+    if heading.lower().endswith("series"):
+        return heading
     if heading.endswith("ies"):
         return heading[:-3] + "y"
-    return heading[:-1] if heading.endswith("s") and not heading.endswith("ss") else heading
+    return heading[:-1] if heading.endswith("s") and not heading.endswith(("ss", "is")) else heading
+
+
+def without_work_ids(rendered: str) -> str:
+    """Only a listed item may carry its id, not a sentence elsewhere that mentions the same title."""
+    return re.sub(r' id="work_[^"]*"', "", rendered)
 
 
 def collect_work(profile: Profile, themed: Section | None = None) -> list[Work]:
@@ -3480,6 +3504,9 @@ def render_section(section: Section, span_class: str | None = None) -> str:
     else:
         body_html = render_blocks(section.blocks, section.anchor, title_id)
 
+    if not heading_has(section.heading.lower(), WORK_HEADING_TOKENS):
+        body_html = without_work_ids(body_html)
+
     return textwrap.dedent(
         f"""
         <article class="{classes}" id="{section.anchor}">
@@ -3555,7 +3582,7 @@ def role_parts(profile: Profile) -> list[str]:
 def research_areas(profile: Profile) -> tuple[str, list[str]]:
     """The heading and the bold labels of the section that lists "**Area**: text" items."""
     for section in profile.sections:
-        if section_variant(section) == "focus":
+        if section_variant(section) in {"focus", "themes"}:
             items = [item for block in section.blocks if block.kind == "list" for item in block.items]
             matches = [LABELED_ITEM_RE.match(item.strip()) for item in items]
             if items and all(matches):
@@ -3583,8 +3610,10 @@ def render_og_image(profile: Profile, description: str, metrics: list[MetricCard
         return f'  <text class="{css_class}" x="84" y="{y}" font-size="{fitted}">{html.escape(text)}</text>'
 
     title_lines = wrap_svg_lines(profile.title, width=12, max_lines=2)
-    y = 172 + 88 * (len(title_lines) - 1)
-    left = [f'  {render_svg_text_block(title_lines, 80, 172, 88, "title")}']
+    # A name on two lines starts higher, so the summary still ends inside the card.
+    y = 172 if len(title_lines) == 1 else 144
+    left = [f'  {render_svg_text_block(title_lines, 80, y, 88, "title")}']
+    y += 88 * (len(title_lines) - 1)
     for index, part in enumerate(role_parts(profile)[:2]):
         y += 50 if index else 80
         left.append(line(part, y, "place" if index else "role", 34 if index else 38))
@@ -3792,6 +3821,8 @@ DOI_LINK_RE = re.compile(rf"\[\[DOI\]\((?P<url>{LINK_TARGET})\)\]")
 ITEM_LINK_RE = re.compile(rf"\[\[(?P<label>[^\]]+)\]\((?P<url>{LINK_TARGET})\)\]")
 # "44(4)", "44(4), 121", "122(5), 97-106" or "44": volume, issue, and pages or article number.
 VOLUME_ISSUE_RE = re.compile(r"^(?P<volume>\d+)\s*(?:\(\s*(?P<issue>[\d-]+)\s*\))?(?:\s*,\s*(?P<pages>\w+(?:-\w+)?))?$")
+# A conference paper has no volume: only its pages, "1-5", or article number, "121".
+PAGES_RE = re.compile(r"^(?P<pages>\d+(?:-\d+)?)$")
 # DOIs also appear inside publisher URLs such as https://ascelibrary.org/doi/10.1061/...
 DOI_VALUE_RE = re.compile(r"\b(10\.\d{4,9}/[^\s?#]+)")
 CONFERENCE_TOKENS = ("conference", "congress", "proceedings", "symposium", "workshop")
@@ -3805,7 +3836,7 @@ AUTHOR_ALIASES: dict[str, str] = {"T. Kang": "T. H.-K. Kang"}
 
 def parse_authors(authors_str: str, person_id: str) -> list[dict[str, object]]:
     parsed: list[dict[str, object]] = []
-    for raw in authors_str.split(","):
+    for raw in re.split(r",\s*(?:and\s+|&\s*)?|\s+(?:and|&)\s+", authors_str):
         is_self = "**" in raw
         name = strip_markdown(raw).strip(" .")
         if not name:
@@ -3867,6 +3898,8 @@ def extract_publications(profile: Profile, person_id: str) -> list[dict[str, obj
                         "@type": "PublicationEvent",
                         "name": venue,
                     }
+                    pages_match = PAGES_RE.match(volume)
+                    pages = pages_match["pages"] if pages_match else ""
                 else:
                     periodical: dict[str, object] = {
                         "@type": "Periodical",
@@ -4139,7 +4172,10 @@ def build_structured_data(
                 written = str(person["name"])
                 name = AUTHOR_ALIASES.get(written, written)
                 if name not in co_authors:
-                    slug = slugify(name) or f"co-author-{len(co_authors) + 1}"
+                    # slugify falls back to "section" for a name without Latin letters.
+                    slug = slugify(name)
+                    if slug == "section":
+                        slug = f"co-author-{len(co_authors) + 1}"
                     co_authors[name] = {"@type": "Person", "@id": f"{base}#person-{slug}", "name": name}
                     aliases = sorted(alias for alias, target in AUTHOR_ALIASES.items() if target == name)
                     if aliases:
@@ -4165,8 +4201,6 @@ def build_structured_data(
     # The JSON sits inside a <script> element, where "</script>" or "<!--" in any
     # README-derived string would end or corrupt the block. Escaping "<" prevents that.
     return payload.replace("<", "\\u003c")
-
-
 
 
 def render_site_artifacts(
@@ -4233,7 +4267,7 @@ def render_site_artifacts(
             )
             del intro_blocks[position]
         break
-    intro_html = render_blocks(intro_blocks)
+    intro_html = without_work_ids(render_blocks(intro_blocks))
     if not intro_html and not role_html:
         intro_html = "<p>Profile content is maintained in README.md.</p>"
     if intro_html:
@@ -4241,7 +4275,7 @@ def render_site_artifacts(
 
     footer_contact_html = ""
     if profile.footer_blocks:
-        footer_contact_html = f'\n        <div class="footer-contact">{render_blocks(profile.footer_blocks)}</div>'
+        footer_contact_html = f'\n        <div class="footer-contact">{without_work_ids(render_blocks(profile.footer_blocks))}</div>'
 
     cta_html = ""
     for index, link in enumerate(cta_links):
@@ -4249,7 +4283,7 @@ def render_site_artifacts(
         target = ' target="_blank" rel="noreferrer"' if link.href.startswith("http") else ""
         button_class = "button button-primary" if index == 0 else "button button-secondary"
         # The README's "Profile Site" badge leads away from this page, which is a profile site itself.
-        label = "Homepage" if link.href == homepage_url else link.label
+        label = "Homepage" if is_profile_site(link) else link.label
         cta_html += f'<a class="{button_class}" href="{safe_href}"{target}>{html.escape(label)}</a>'
     if not cta_html:
         cta_html = f'<a class="button button-primary" href="{html.escape(REPO_URL, quote=True)}" target="_blank" rel="noreferrer">Repository</a>'

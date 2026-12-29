@@ -84,6 +84,7 @@ def lint(markdown: str) -> list[Problem]:
                 problems.append(Problem(number, "Image has no alt text."))
 
     section = ""
+    conference = False
     table_header: list[str] | None = None
     table_years: list[tuple[int, int]] = []
     news_years: list[tuple[int, int]] = []
@@ -122,7 +123,10 @@ def lint(markdown: str) -> list[Problem]:
                 check_order(news_years, "News items")
                 news_years = []
             section = raw[3:].strip().lower()
+            conference = False
             continue
+        if line.startswith("### "):
+            conference = any(token in line.lower() for token in site.CONFERENCE_TOKENS)
         if not line or line in site.HORIZONTAL_RULES or line.startswith("### "):
             flush_table()
             flush_patent_paragraph()
@@ -136,7 +140,7 @@ def lint(markdown: str) -> list[Problem]:
             if is_separator(cells):
                 continue
             if section.startswith("publication"):
-                lint_publication_row(number, cells, table_header, problems, table_years)
+                lint_publication_row(conference, number, cells, table_header, problems, table_years)
             elif section.startswith(("background", "education")):
                 lint_background_row(number, cells, table_header, problems)
             continue
@@ -171,6 +175,7 @@ def column(header: list[str], *names: str) -> int | None:
 
 
 def lint_publication_row(
+    conference: bool,
     number: int,
     cells: list[str],
     header: list[str],
@@ -193,10 +198,11 @@ def lint_publication_row(
     text = site.ITEM_LINK_RE.sub("", cells[pub_index]).strip(" .")
     match = site.PUBLICATION_RE.match(text)
     details = match["rest"].strip(" .,") if match else ""
-    if details and not site.VOLUME_ISSUE_RE.match(details):
+    shape, expected = (site.PAGES_RE, "pages, such as 1-5") if conference else (site.VOLUME_ISSUE_RE, "volume(issue), or volume(issue), pages")
+    if details and not shape.match(details):
         problems.append(Problem(
             number,
-            f'"{details}" after the venue should be volume(issue), or volume(issue), pages. '
+            f'"{details}" after the venue should be {expected}. '
             "It would be left out of the structured data.",
         ))
     if not match:

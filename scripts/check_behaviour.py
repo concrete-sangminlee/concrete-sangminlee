@@ -96,8 +96,27 @@ PROBE = r"""
       ok(document.querySelector('.nav-wrap').getBoundingClientRect().top > -1, 'The section bar scrolls away at ' + hash + '.');
       ok(!all('.cite-title').some(function (t) { return getComputedStyle(t).backgroundColor !== 'rgba(0, 0, 0, 0)'; }), hash + ' highlights titles inside it.');
     }
+    if (links.length > 1) {
+      history.back();
+      hash = links[links.length - 2].hash;
+      ok(await until(function () { return marked() === hash; }), 'The section bar marks ' + marked() + ' after Back to ' + hash + '.');
+    }
     window.scrollTo(0, 0);
     ok(await until(function () { return marked() === 'nothing'; }), 'The section bar still marks ' + marked() + ' at the top.');
+    // Reading on without a link: the bar follows the page. The last screenful only has to end at the last section.
+    function top(link) { return document.getElementById(link.hash.slice(1)).getBoundingClientRect().top; }
+    function first(link) { return links.filter(function (other) { return Math.abs(top(other) - top(link)) < 4; })[0].hash; }
+    for (i = 0; i < links.length; i++) {
+      window.scrollBy(0, top(links[i]) - 100);
+      if (root.scrollHeight - window.innerHeight - window.scrollY <= window.innerHeight) break;
+      hash = first(links[i]);
+      ok(await until(function () { return marked() === hash; }), 'The section bar marks ' + marked() + ' while ' + hash + ' is read.');
+    }
+    window.scrollTo(0, root.scrollHeight);
+    hash = links.length ? first(links[links.length - 1]) : 'nothing';
+    ok(await until(function () { return marked() === hash; }), 'The section bar marks ' + marked() + ' at the end of the page.');
+    window.scrollTo(0, 0);
+    await until(function () { return marked() === 'nothing'; });
     var item = document.querySelector('.theme-panel a[href^="#"]');
     if (item) {
       var target = document.getElementById(item.hash.slice(1));
@@ -112,12 +131,18 @@ PROBE = r"""
     if (!button) return;
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function (text) { copied = text; return Promise.resolve(); } } });
     var label = button.textContent, height = root.scrollHeight;
+    ok(button.getClientRects().length, 'The copy button is hidden.');
     button.click();
     await wait(20);
     ok(copied && copied === button.dataset.copy, 'Copy citation does not copy the citation.');
     ok(button.textContent === 'Copied' && document.querySelector('[role=status]').textContent === 'Copied', 'Copying is not announced.');
     ok(root.scrollHeight === height, 'Copying changes the height of the page.');
     ok(await until(function () { return button.textContent === label; }, 80), 'The copy button does not get its label back.');
+    copied = null;
+    navigator.clipboard.writeText = function () { return Promise.reject(new Error('refused')); };
+    document.execCommand = function () { copied = document.activeElement.value; return true; };
+    button.click();
+    ok(await until(function () { return button.textContent === 'Copied'; }) && copied === button.dataset.copy, 'Copy citation does nothing where the clipboard API is refused.');
   }
 
   async function theme() {

@@ -34,7 +34,7 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 | 2025 | **S.M. Lee**, T. H.-K. Kang. "Title." *Journal of Something* 44(4), 97-106. [[DOI](https://doi.org/10.xxxx/xxxx)] |
 ```
 
-- Keep this exact shape: authors, the title in straight double quotes ending with a period, the venue in `*italics*`, then volume(issue) for journals, with a comma and the pages or article number when it has them. `make check` fails on a row in another shape, because the site would leave it out of its structured data.
+- Keep this exact shape: authors, the title in straight double quotes ending with a period, the venue in `*italics*`, then volume(issue) for journals, with a comma and the pages or article number when it has them. A conference row has no volume, only its pages: `*Conference (ABC 2026)*, 1-5.` `make check` fails on a row in another shape, because the site would leave it out of its structured data.
 - Write journal and conference names in full, as the publisher does. The site's "Copy citation" button copies the row as it stands, with the year and the DOI address added, so what is missing here is missing in the reader's reference list.
 - Keep rows newest first; `make check` fails otherwise.
 - Write titles as they were published, in sentence case.
@@ -47,7 +47,7 @@ The main academic site at https://concrete-sangminlee.github.io/ is built from a
 
 **Edit research areas.** Use `- **Area**: description`. The bold label is the area's name in the Research section, one of the page's keywords, and one of the areas in the link preview image. The first area is the one the site opens with.
 
-The site shows the areas as a list to choose from. Each opens its text and the papers, patents, projects and repositories that belong to it, found by shared words: an item belongs to an area when it shares two telling words with the area's name and text, or one word of its name that no other area uses. The words every area shares, such as "building" and "structural", never decide on their own (`FIELD_WORDS` in `scripts/build_readme_page.py`). For a patent, project or repository, use the area's words in its description; for a paper, keep the published title and put its words in the area's text. Check the lists after adding an item.
+The site shows the areas as a list to choose from. Each opens its text and the papers, patents, projects and repositories that belong to it, found by shared words: an item belongs to an area when it shares two telling words with the area's name and text, or one word of its name that no other area's name has. The words every area shares, such as "building" and "structural", never decide on their own (`FIELD_WORDS` in `scripts/build_readme_page.py`). For a patent, project or repository, use the area's words in its description; for a paper, keep the published title and put its words in the area's text. Check the lists after adding an item.
 
 **The line under the name.** The first line of text, written as `**Role | Institution**`, is shown under the name with the role in bold and the institution beside it.
 
@@ -55,7 +55,7 @@ The site shows the areas as a list to choose from. Each opens its text and the p
 
 **Background.** One row per degree: `| **Ph.D.**, Field | Institution | Period |`. Phones show the institution and period on one line under the degree. The site's structured data lists every bullet item written as `Name (year)` as an award, so write anything else as a paragraph.
 
-**Patents.** `badge **Name** (with co-inventors) [[Google Patents](link)]`. Keep the brackets around the co-inventors: with a comma instead, the patent drops out of its research area.
+**Patents.** `badge **Name** (with A. Kim, B. Lee) [[Google Patents](link)]`. Keep the brackets around the co-inventors: with a comma instead, the patent drops out of its research area.
 
 **Links at the top.** Every linked badge above the first section becomes a button on the site. The one labelled "Profile Site" reads "Homepage" there. The line "Read this profile as a web page" shows on GitHub only.
 
@@ -63,7 +63,7 @@ The site shows the areas as a list to choose from. Each opens its text and the p
 
 **Name.** The title line is `# Sang Min Lee (이상민)`. The name in parentheses is shown under the English name on the site and listed as an alternate name in the structured data; page titles and the link preview use the English name.
 
-**Style.** No em dashes or en dashes anywhere in the README. Type straight quotes; the site shows them curly. GitHub draws a line under every section heading, so the only `---` is the one before the closing contact line, and it has to stay: it marks that line as the footer.
+**Style.** No em dashes or en dashes anywhere in the README. Type straight quotes; the site shows them curly, unless a link or emphasis sits between them. GitHub draws a line under every section heading, so the only `---` is the one before the closing contact line, and it has to stay: it marks that line as the footer.
 
 ## Checks
 
@@ -105,5 +105,5 @@ Dependabot opens a pull request when a GitHub Action used by the workflows has a
 - The meta description is the intro paragraphs that fit in 220 characters, never cut mid-sentence. The first paragraph that does not fit keeps only the part before its first colon, if that part reads as a sentence. The link preview image uses a shorter version.
 - The page is canonical for itself (`https://concrete-sangminlee.github.io/concrete-sangminlee/`), as are `og:url` and the preview image URL. Search engines and Lighthouse reject a canonical that points at a different page.
 - The site publishes no `sitemap.xml` or `robots.txt`: it is served under a project path, where crawlers only read the main site's files.
-- The page's behaviour is `PAGE_SCRIPT` in `scripts/build_readme_page.py`; without it the page shows everything in place. When it changes, change the matching step in `scripts/check_behaviour.py`.
+- The page's behaviour is `PAGE_SCRIPT` in `scripts/build_readme_page.py`; with JavaScript off the page shows everything in place. When it changes, change the matching step in `scripts/check_behaviour.py`.
 - A Content-Security-Policy meta tag allows only the page's own three inline scripts, by SHA-256 hash, which the build computes from the template. Changing one of them needs no manual step, and a script in the README does not run. Fetches are allowed to this origin only: with none allowed, Lighthouse could not read `/robots.txt` and lowered the SEO score.

@@ -1723,8 +1723,64 @@ Researcher.
         md = f"# Alexandra Konstantinopoulou\n\n**{'Long role ' * 5}| {'Long place ' * 5}**\n\n## Research\n\n{areas}"
         svg = MODULE.render_site_artifacts(md, generated_at=FIXED_AT).og_image
         self.assertEqual(svg.count('class="area"'), 4)
-        for y in re.findall(r' y="(\d+)"', svg):
-            self.assertLess(int(y), 590)
+        for top, inner in re.findall(r'<text[^>]* y="(\d+)"[^>]*>(.*?)</text>', svg):
+            last = int(top) + sum(int(dy) for dy in re.findall(r' dy="(\d+)"', inner))
+            self.assertLess(last, 580, inner)
+
+    def test_only_the_listed_item_carries_its_id(self) -> None:
+        claim = 'My paper "Clustering wind pressure taps" won an award.'
+        text = self.THEMED.replace("Pressure prediction", "Wind pressure and wind load prediction")
+        text = text.replace("Researcher.\n", f"Researcher.\n\n{claim}\n", 1)
+        text = text.replace("## Publications", f"## Highlights\n\n{claim}\n\n- {claim}\n\n## Publications", 1)
+        output = MODULE.render_site(text + f"\n---\n\n{claim}\n", generated_at=FIXED_AT)
+        self.assertEqual(re.findall(r'<(\w+)[^>]* id="work_clustering-wind-pressure-taps"', output), ["tr"])
+
+    def test_preview_caption_is_the_image_alt(self) -> None:
+        output = MODULE.render_site(self.THEMED, generated_at=FIXED_AT)
+        alt = re.search(r'property="og:image:alt" content="([^"]*)"', output).group(1)
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', output, re.S).group(1))["@graph"]
+        caption = next(node["caption"] for node in graph if node["@type"] == "ImageObject")
+        self.assertEqual(caption, alt)
+        self.assertIn("Wind Engineering", caption)
+
+    def test_homepage_is_the_profile_site_badge(self) -> None:
+        badge = "[![{0}](https://img.shields.io/badge/x-y-z)]({1})"
+        md = "# Jane Doe\n\n" + "\n".join([
+            badge.format("Google Scholar Profile", "https://scholar.google.com/x"),
+            badge.format("Profile Site", "https://jane.example/"),
+        ]) + "\n\nText.\n\n## Code\n\n- [**tool**](https://example.com): x\n"
+        output = MODULE.render_site(md, generated_at=FIXED_AT)
+        self.assertRegex(output, r'href="https://jane\.example/"[^>]*>Homepage</a>')
+        self.assertRegex(output, r'href="https://scholar\.google\.com/x"[^>]*>Google Scholar Profile</a>')
+        self.assertEqual(self.person_node(md)["url"], "https://jane.example/")
+
+    def test_co_inventors_are_separate_people(self) -> None:
+        for written, names in (
+            ("A. Kim and B. Lee", ["A. Kim", "B. Lee"]),
+            ("A. Kim, B. Lee, and C. Park", ["A. Kim", "B. Lee", "C. Park"]),
+            ("A. Kim & B. Lee", ["A. Kim", "B. Lee"]),
+            ("\uac15\ud604\uad6c, \uc774\uc0c1\ubbfc", ["\uac15\ud604\uad6c", "\uc774\uc0c1\ubbfc"]),
+        ):
+            with self.subTest(written=written):
+                md = f"# Jane Doe\n\nText.\n\n## Patents\n\n![KR 1](https://img.shields.io/badge/KR_1-Granted_2023-0f766e) **Thing** (with {written}) [[Link](https://example.com/1)]\n"
+                output = MODULE.render_site(md, generated_at=FIXED_AT)
+                graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', output, re.S).group(1))["@graph"]
+                people = [node for node in graph if node["@type"] == "Person" and node["name"] != "Jane Doe"]
+                self.assertEqual([node["name"] for node in people], names)
+                self.assertEqual(len({node["@id"] for node in people}), len(names))
+
+    def test_item_labels_are_singular_words(self) -> None:
+        for heading, label in (
+            ("Journal Articles", "Journal Article"), ("Patents", "Patent"), ("Repositories", "Repository"),
+            ("Ph.D. Thesis", "Ph.D. Thesis"), ("Data Analysis", "Data Analysis"), ("Book Series", "Book Series"), ("Code", "Code"),
+        ):
+            self.assertEqual(MODULE.singular(heading), label)
+
+    def test_conference_pages_reach_the_structured_data(self) -> None:
+        md = "# Jane Doe\n\nText.\n\n## Publications\n\n### Conference Papers\n\n| Year | Publication |\n|---|---|\n| 2026 | **J. Doe**. \"A paper.\" *Big Conference (BC 2026)*, 1-5. |\n"
+        paper = MODULE.extract_publications(MODULE.parse_profile(md), "https://example.com/#person")[0]
+        self.assertEqual(paper["pagination"], "1-5")
+        self.assertEqual(paper["publication"]["name"], "Big Conference (BC 2026)")
 
     def test_long_words_wrap_anywhere_on_the_page(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)

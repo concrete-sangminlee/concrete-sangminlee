@@ -45,7 +45,7 @@ Building practical AI tools for infrastructure: nondestructive testing of concre
 
 | Year | Publication |
 |:----:|-------------|
-| 2026 | **S.M. Lee**, T. Kang. "CoMuRAG: Condition-mutated hard negatives for safety-sensitive Korean building-code retrieval." *ACM/IEEE Joint Conference on Digital Libraries (JCDL 2026)*. [[DOI](https://doi.org/10.1145/3805696.3846051)] |
+| 2026 | **S.M. Lee**, T. Kang. "CoMuRAG: Condition-mutated hard negatives for safety-sensitive Korean building-code retrieval." *ACM/IEEE Joint Conference on Digital Libraries (JCDL 2026)*, 1-5. [[DOI](https://doi.org/10.1145/3805696.3846051)] |
 | 2025 | **S.M. Lee**, T. Kang. "Retrieval augmented generation for assistance of using wind load design codes." *10th Asia-Pacific Conference on Wind Engineering (APCWE10)*. |
 | 2022 | **S.M. Lee**, T. Kang. "Clustering wind pressure tap using dynamic time warping." *8th European-African Conference on Wind Engineering (EACWE 2022)*. |
 
