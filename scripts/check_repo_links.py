@@ -1,4 +1,4 @@
-"""Check that the GitHub repositories linked from README.md are public and exist.
+"""Check the README's links to GitHub repositories and to the owner's own site.
 
 Usage: python3 scripts/check_repo_links.py [path/to/README.md]
 
@@ -7,7 +7,10 @@ Usage: python3 scripts/check_repo_links.py [path/to/README.md]
 - A repository that was renamed or moved is a warning: GitHub still redirects
   the old link, but the README should name the repository as it is now.
 - An archived repository is a notice, since the link still works.
-- If the GitHub API cannot be reached or rate-limits the check, that link is
+- A link to a page, file or #section of the owner's site that is not there fails
+  the run too. Those addresses are built from another repository, so nothing else
+  here would notice when one moves.
+- If the GitHub API or the site cannot be reached or rate-limits the check, that link is
   reported as a warning and does not fail the run.
 
 Set GITHUB_TOKEN to raise the API rate limit; the GitHub Actions workflow does.
@@ -32,6 +35,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 README_PATH = ROOT / "README.md"
 API_ROOT = "https://api.github.com/repos/"
+SITE_ROOT = "https://concrete-sangminlee.github.io/"
+SITE_LINK_RE = re.compile(rf"\]\(({re.escape(SITE_ROOT)}[^()\s]*)\)")
 USER_AGENT = "profile-readme-repo-check/1.0"
 # Only links to a repository's front page: github.com/<owner>/<repo>, optionally with a trailing slash.
 REPO_LINK_RE = re.compile(
@@ -149,11 +154,45 @@ def check(path: Path, lookup: Callable[[str], RepoStatus] = lookup_repo) -> int:
     return 1 if broken else 0
 
 
+def fetch_page(url: str, timeout: float = 15.0) -> tuple[int, str]:
+    """(status, body) for a page of the owner's site. Status 0 means that it could not be reached."""
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.status, response.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as error:
+        return error.code, ""
+    except (urllib.error.URLError, http.client.HTTPException, OSError):
+        return 0, ""
+
+
+def check_site_links(path: Path, fetch: Callable[[str], tuple[int, str]] = fetch_page) -> int:
+    broken = 0
+    answers: dict[str, tuple[int, str]] = {}
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        for url in SITE_LINK_RE.findall(line):
+            page, _, fragment = url.partition("#")
+            if page not in answers:
+                answers[page] = fetch(page)
+            status, body = answers[page]
+            if status in {404, 410}:
+                broken += 1
+                report("error", f"{url} is not there ({status}). Fix the link or restore the page.", path, number)
+            elif status != 200:
+                report("warning", f"Could not check {url} (status {status or 'none'}).", path, number)
+            elif fragment and not re.search(rf"""\bid=["']?{re.escape(fragment)}["'\s>]""", body):
+                broken += 1
+                report("error", f'{page} has no section "#{fragment}" any more.', path, number)
+            else:
+                print(f"ok: {url}")
+    return 1 if broken else 0
+
+
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Check the GitHub repositories linked from the README.")
+    parser = argparse.ArgumentParser(description="Check the README's links to repositories and to the owner's site.")
     parser.add_argument("path", nargs="?", type=Path, default=README_PATH)
     args = parser.parse_args(argv[1:])
-    return check(args.path)
+    return max(check(args.path), check_site_links(args.path))
 
 
 if __name__ == "__main__":

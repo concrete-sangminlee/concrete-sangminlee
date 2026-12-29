@@ -62,7 +62,7 @@ PREVIEW_SIZE = ("1200", "630")
 CSS_URL_RE = re.compile(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)")
 CSS_IMPORT_RE = re.compile(r"@import\b")
 
-# Budgets in bytes. The page is about 50 KB and the two fonts about 61 KB.
+# Budgets in bytes. The first load is the page, the favicon and the two fonts.
 PAGE_BUDGET = 80_000
 FONT_BUDGET = 50_000
 FIRST_LOAD_BUDGET = 160_000
@@ -329,7 +329,8 @@ class SiteChecker:
         images = self.meta("property", "og:image")
         if not images:
             return
-        image = images[0].attrs.get("content", "")
+        # The address ends in "?v=..." so that sites which cached an older preview fetch the new one.
+        image = images[0].attrs.get("content", "").partition("?")[0]
         if not image.startswith(self.page_url) or not image.endswith(".png"):
             self.error(images[0].line, f"og:image {image} should be a PNG served from {self.page_url}.")
         else:
@@ -426,6 +427,10 @@ class SiteChecker:
                 if url:
                     found.append(("image" if node.tag in {"img", "source"} else "frame", url, node.line))
         for css in self.styles:
+            # One lost brace turns every rule after it off, and a browser says nothing.
+            opened, closed = css.count("{"), css.count("}")
+            if opened != closed:
+                self.error(1, f"The stylesheet has {opened} opening and {closed} closing braces.")
             for url in CSS_URL_RE.findall(css):
                 if not url.startswith(("#", "data:")):
                     found.append(("style", url, 1))

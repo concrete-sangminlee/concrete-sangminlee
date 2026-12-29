@@ -107,6 +107,8 @@ class LintReadmeTests(unittest.TestCase):
 
     def test_publication_rows_must_parse_and_be_ordered(self) -> None:
         self.assert_problem(VALID.replace('"A journal paper."', "A journal paper."), 24, "left out of the structured data")
+        self.assert_problem(VALID.replace("*J. Structures* 1(2)", "*J. Structures* vol. 1"), 24, "after the venue should be")
+        self.assertEqual(MODULE.lint(VALID.replace("*J. Structures* 1(2)", "*J. Structures* 1(2), 97-106")), [])
         self.assert_problem(VALID.replace("| 2025 | **J. Doe**, A. Kim.", "| 25 | **J. Doe**, A. Kim."), 24, "four digits")
         self.assert_problem(VALID.replace("| 2024 | **J. Doe**. ", "| 2026 | **J. Doe**. "), 25, "newest first")
 

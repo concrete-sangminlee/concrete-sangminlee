@@ -167,6 +167,26 @@ class CheckRepoLinksTests(unittest.TestCase):
             self.assertEqual(MODULE.lookup_repo("jane/tool", attempts=3), MODULE.UNREACHABLE)
         self.assertEqual(urlopen.call_count, 3)
 
+    def test_links_to_the_owners_site(self) -> None:
+        root = MODULE.SITE_ROOT
+        pages = {root: (200, '<section id="publications">'), root + "cv.pdf": (404, ""), root + "ko/": (0, "")}
+
+        def run(markdown: str) -> tuple[int, str]:
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "README.md"
+                path.write_text(markdown, encoding="utf-8")
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), mock.patch.dict(os.environ, {"GITHUB_ACTIONS": ""}):
+                    code = MODULE.check_site_links(path, fetch=pages.__getitem__)
+            return code, out.getvalue()
+
+        self.assertEqual(run(f"[Site]({root}) [List]({root}#publications)")[0], 0)
+        self.assertEqual(run(f"[Korean]({root}ko/)")[0], 0)
+        for bad, message in (("cv.pdf", "is not there (404)"), ("#papers", 'has no section "#papers"')):
+            code, output = run(f"[x]({root}{bad})")
+            self.assertEqual(code, 1)
+            self.assertIn(message, output)
+
 
 if __name__ == "__main__":
     unittest.main()

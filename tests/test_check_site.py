@@ -122,7 +122,7 @@ Applied machine learning researcher working on robust engineering systems.
     def test_duplicate_id_and_dangling_references(self) -> None:
         page = self.replaced('id="research-title"', 'id="news-title"')
         page = page.replace('href="#code"', 'href="#nowhere"', 1)
-        page = page.replace('aria-labelledby="outputs-title"', 'aria-labelledby="missing-label"', 1)
+        page = page.replace('aria-labelledby="outputs_title"', 'aria-labelledby="missing-label"', 1)
         errors = self.errors(page)
         self.assertError(errors, 'Duplicate id "news-title"')
         self.assertError(errors, '"#nowhere" has no matching id')
@@ -181,8 +181,11 @@ Applied machine learning researcher working on robust engineering systems.
         self.assertError(errors, "og:url does not name this page")
 
     def test_preview_image_must_be_a_local_png(self) -> None:
-        page = self.replaced(f'<meta property="og:image" content="{SITE.PAGES_URL}og-preview.png"', '<meta property="og:image" content="https://example.com/x.svg"')
+        page = self.replaced(f'<meta property="og:image" content="{SITE.PAGES_URL}og-preview.png?v=', '<meta property="og:image" content="https://example.com/x.svg?v=')
         self.assertError(self.errors(page), "should be a PNG served from")
+
+    def test_stylesheet_braces_must_balance(self) -> None:
+        self.assertError(self.errors(self.replaced("@media print{", "@media print{{")), "stylesheet has")
 
     def test_require_preview_png(self) -> None:
         remove_png = lambda site_dir: (site_dir / "og-preview.png").unlink(missing_ok=True)

@@ -109,7 +109,7 @@ def lint(markdown: str) -> list[Problem]:
                 problems.append(Problem(number, "Patent has no **bold name**."))
             if not site.PATENT_BADGE_YEAR_RE.search(text):
                 problems.append(Problem(number, "Patent has no Granted_YYYY badge."))
-            if not site.PATENT_LINK_RE.search(text):
+            if not site.ITEM_LINK_RE.search(text):
                 problems.append(Problem(number, "Patent has no [[label](url)] link."))
         paragraph = []
 
@@ -190,8 +190,16 @@ def lint_publication_row(
     if pub_index >= len(cells):
         problems.append(Problem(number, "Publication row is missing its publication cell."))
         return
-    text = site.DOI_LINK_RE.sub("", cells[pub_index]).strip(" .")
-    if not site.PUBLICATION_RE.match(text):
+    text = site.ITEM_LINK_RE.sub("", cells[pub_index]).strip(" .")
+    match = site.PUBLICATION_RE.match(text)
+    details = match["rest"].strip(" .,") if match else ""
+    if details and not site.VOLUME_ISSUE_RE.match(details):
+        problems.append(Problem(
+            number,
+            f'"{details}" after the venue should be volume(issue), or volume(issue), pages. '
+            "It would be left out of the structured data.",
+        ))
+    if not match:
         problems.append(Problem(
             number,
             'Publication should read: Authors. "Title." *Venue* volume(issue). '
