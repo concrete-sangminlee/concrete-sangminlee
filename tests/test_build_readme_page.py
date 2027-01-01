@@ -301,7 +301,7 @@ Applied researcher.
             self.assertNotIn(invented, body, invented)
         # Research themes are not a sequence, so they are not numbered.
         result = MODULE.render_signal_grid(["Item one", "Item two"])
-        self.assertEqual(result, '<ul class="signal-grid"><li>Item one</li><li>Item two</li></ul>')
+        self.assertEqual(result, '<ul class="signal-grid" role="list"><li>Item one</li><li>Item two</li></ul>')
         self.assertNotIn("Focus 0", body)
 
     def test_skip_link_present(self) -> None:
@@ -309,10 +309,10 @@ Applied researcher.
         self.assertIn('class="skip-link"', output)
         # The skip link must land past the hero and navigation, not on <main>,
         # which starts at the top of the page.
-        self.assertIn('href="#profile-sections"', output)
-        self.assertIn('id="profile-sections" tabindex="-1"', output)
-        self.assertLess(output.index('id="profile-sections"'), output.index('class="footer"'))
-        self.assertGreater(output.index('id="profile-sections"'), output.index('class="hero"'))
+        self.assertIn('href="#profile_sections"', output)
+        self.assertIn('id="profile_sections" tabindex="-1"', output)
+        self.assertLess(output.index('id="profile_sections"'), output.index('class="footer"'))
+        self.assertGreater(output.index('id="profile_sections"'), output.index('class="hero"'))
 
     def test_table_scope_attributes(self) -> None:
         md = """# Jane Doe
@@ -799,8 +799,8 @@ Applied researcher.
         self.assertEqual(artifacts.canonical_url, "https://example.org/site/")
         self.assertIn('<link rel="canonical" href="https://example.org/site/" />', artifacts.html)
         self.assertIn('<meta property="og:url" content="https://example.org/site/" />', artifacts.html)
-        self.assertEqual(artifacts.og_image_url, "https://example.org/site/og-preview.png")
-        self.assertIn('content="https://example.org/site/og-preview.png"', artifacts.html)
+        self.assertRegex(artifacts.og_image_url, r"^https://example\.org/site/og-preview\.png\?v=[0-9a-f]{8}$")
+        self.assertIn(f'content="{artifacts.og_image_url}"', artifacts.html)
 
     def test_signal_grid_drops_separator_after_bold_label(self) -> None:
         rendered = MODULE.render_signal_grid(["**Wind Engineering**: Wind pressure prediction", "Plain item"])
@@ -1183,7 +1183,7 @@ Applied researcher.
     def test_theme_toggle_sits_in_the_hero_not_over_content(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
         hero_main = output[output.index('<div class="hero-main">'):output.index('<div class="hero-copy">')]
-        self.assertIn('id="theme-toggle"', hero_main)
+        self.assertIn('id="theme_toggle"', hero_main)
         rule = output[output.index(".theme-toggle{"):]
         rule = rule[: rule.index("}")]
         self.assertIn("position:absolute", rule)
@@ -1230,7 +1230,7 @@ Researcher.
         ])
         output = MODULE.render_site(md, generated_at=FIXED_AT)
         side = output[output.index('<section class="hero-side"'):output.index("</section>", output.index('<section class="hero-side"'))]
-        self.assertIn('<h2 id="outputs-title">Research outputs</h2>', side)
+        self.assertIn('<h2 id="outputs_title">Research outputs</h2>', side)
         # Each row says what the count is a count of, and links to the list it counts.
         self.assertIn(
             '<li><a class="output-row" href="#publications-journal-articles"><span class="output-name">Journal Articles</span> '
@@ -1286,7 +1286,7 @@ Researcher.
         ):
             with self.subTest(heading=heading, body=body):
                 output = MODULE.render_site(f"# Jane Doe\n\nIntro.\n\n## {heading}\n\n{body}\n", generated_at=FIXED_AT)
-                section = output[output.index('id="profile-sections"'):]
+                section = output[output.index('id="profile_sections"'):]
                 self.assertIn(expected, section)
         output = MODULE.render_site("# Jane Doe\n\nIntro.\n\n## Contact\n\n- [Site](https://example.com)\n", generated_at=FIXED_AT)
         self.assertIn('class="link-card"', output)
@@ -1404,8 +1404,8 @@ Member of a society.
     def test_at_a_glance_is_a_labelled_region_not_an_aside(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
         self.assertNotIn("<aside", output)
-        self.assertIn('<section class="hero-side" aria-labelledby="outputs-title">', output)
-        self.assertIn('<h2 id="outputs-title">', output)
+        self.assertIn('<section class="hero-side" aria-labelledby="outputs_title">', output)
+        self.assertIn('<h2 id="outputs_title">', output)
 
     def test_csp_allows_exactly_the_page_scripts(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
@@ -1527,7 +1527,7 @@ Researcher.
         research = profile.sections[0]
         themes = {theme.name: [(w.title, w.note) for w in theme.work] for theme in MODULE.build_themes(profile, research)}
         self.assertEqual(themes["Structural Monitoring"], [])
-        self.assertEqual(themes["Building Codes"], [("Retrieval for design codes", "Journal Articles, 2024")])
+        self.assertEqual(themes["Building Codes"], [("Retrieval for design codes", "Journal Article, 2024")])
         # "wind load" is in the codes area's text too, but wind is another area's name.
         self.assertNotIn("Wind load estimation", [title for title, _ in themes["Building Codes"]])
         output = MODULE.render_site(self.THEMED, generated_at=FIXED_AT)
@@ -1537,7 +1537,7 @@ Researcher.
         self.assertEqual(len(ids), len(set(ids)))
         for target in re.findall(r'(?:href="#|aria-controls=")([^"]+)"', output):
             self.assertIn(target, ids)
-        self.assertNotIn('id="work-other"', output)
+        self.assertNotIn('id="work_other"', output)
 
     def test_wind_area_collects_every_kind_of_work(self) -> None:
         text = self.THEMED.replace("Pressure prediction", "Wind pressure and wind load prediction")
@@ -1545,12 +1545,12 @@ Researcher.
         wind = MODULE.build_themes(profile, profile.sections[0])[1]
         self.assertEqual(
             [(w.title, w.note) for w in wind.work],
-            [("Clustering wind pressure taps", "Journal Articles, 2025"), ("Wind load estimation", "Patents, granted 2023")],
+            [("Clustering wind pressure taps", "Journal Article, 2025"), ("Wind load estimation", "Patent, granted 2023"), ("WindTool", "Code")],
         )
 
     def test_research_without_related_work_stays_a_plain_grid(self) -> None:
         output = MODULE.render_site(self.THEMED[: self.THEMED.index("## Publications")], generated_at=FIXED_AT)
-        self.assertIn('<ul class="signal-grid">', output)
+        self.assertIn('<ul class="signal-grid" role="list">', output)
         self.assertNotIn('role="tab"', output)
 
     def test_citations_can_be_copied(self) -> None:
@@ -1565,10 +1565,106 @@ Researcher.
     def test_everything_shows_without_javascript_and_on_paper(self) -> None:
         output = MODULE.render_site(self.THEMED, generated_at=FIXED_AT)
         css = output[output.index("<style>"):output.index("</style>")]
-        self.assertIn(".js .theme-panel:not(.is-open){visibility:hidden}", css)
+        # Closed areas are hidden only by script and only on screen, so paper shows them all.
+        self.assertEqual(css.count(".theme-panel:not(.is-open)"), 1)
+        self.assertIn("@media screen{.js .theme-panel:not(.is-open){display:none}}", css)
         self.assertIn("html:not(.js) .theme-tabs,html:not(.js) .copy", css)
-        printed = css[css.index("@media print"):]
-        self.assertIn(".js .theme-panel:not(.is-open){visibility:visible}", printed)
+
+    def test_area_markup_for_keyboard_and_screen_readers(self) -> None:
+        output = MODULE.render_site(self.THEMED, generated_at=FIXED_AT)
+        self.assertEqual(output.count('class="theme-panel is-open"'), 1)
+        self.assertEqual(output.count('aria-selected="false" tabindex="-1"'), 2)
+        self.assertEqual(output.count('<h3 class="theme-name">'), 3)
+        self.assertIn("<p>Retrieval for wind load design codes</p>", output)
+        self.assertIn('id="page_status" role="status"', output)
+
+    def test_published_titles_land_in_the_right_area(self) -> None:
+        def areas(title: str) -> list[str]:
+            row = f'| 2026 | **J. Doe**. "{title}." *J. Test* 1(1). |\n'
+            text = """# Jane Doe
+
+## Research
+
+- **Concrete NDT**: Nondestructive testing (NDT) by automated impact-echo, and crack image classification
+- **Structural Health Monitoring**: Finding damage in a building with deep support vector data description (SVDD)
+- **Wind Engineering**: Estimating wind loads and pressures from fewer pressure taps in wind tunnel tests
+- **AI for Building Codes**: Retrieval that finds the right clause in building and wind load design codes
+
+## Publications
+
+| Year | Publication |
+|:----:|-------------|
+""" + row + """| 2025 | **J. Doe**. "Impact-echo testing of concrete." *J. Test* 1(1). |
+| 2025 | **J. Doe**. "Retrieval for design codes." *J. Test* 1(1). |
+"""
+            profile = MODULE.parse_profile(text)
+            return [t.name for t in MODULE.build_themes(profile, profile.sections[0]) if title in [w.title for w in t.work]]
+
+        # A field's own words, such as "building", do not decide on their own.
+        self.assertEqual(areas("Modified impact-echo testing of concrete in nuclear containment buildings"), ["Concrete NDT"])
+        self.assertEqual(areas("Wind tunnel testing of tall buildings"), ["Wind Engineering"])
+        self.assertEqual(areas("Predicting expected wind speed from satellite images"), ["Wind Engineering"])
+        self.assertEqual(areas("Health monitoring of tall buildings"), ["Structural Health Monitoring"])
+        self.assertEqual(areas("An analysis of building structures"), [])
+
+    def test_items_keep_their_ids_wherever_they_are_listed(self) -> None:
+        listed = "- [**WindTool**](https://example.com/w)"
+        for before, after in ((listed, "Open source tools:\n\n" + listed), (listed, "### Tools\n\n" + listed)):
+            text = self.THEMED.replace("Pressure prediction", "Wind tool and pressure prediction").replace(before, after)
+            output = MODULE.render_site(text, generated_at=FIXED_AT)
+            self.assertIn('href="#work_windtool"', output)
+            self.assertEqual(output.count('id="work_windtool"'), 1)
+
+    def test_headings_cannot_take_the_pages_own_ids(self) -> None:
+        names = ("Work Experience", "Work", "Status", "Page status", "Theme toggle", "Outputs", "Profile sections", "Main content")
+        output = MODULE.render_site("# Jane Doe\n\n" + "".join(f"## {name}\n\nText.\n\n" for name in names), generated_at=FIXED_AT)
+        ids = re.findall(r'\bid="([^"]+)"', output)
+        self.assertEqual(len(ids), len(set(ids)))
+        for target in re.findall(r'(?:href="#|aria-labelledby=")([^"]+)"', output):
+            self.assertIn(target, ids)
+
+    def test_policy_does_not_allow_a_script_from_the_readme(self) -> None:
+        clean = MODULE.render_site(self.THEMED, generated_at=FIXED_AT)
+        output = MODULE.render_site(self.THEMED + "\n## Notes\n\n<script>document.title = 1</script>\n", generated_at=FIXED_AT)
+        policy = re.compile(r"script-src ([^;]*)")
+        self.assertIn("<script>document.title = 1</script>", output)
+        self.assertEqual(policy.search(output).group(1), policy.search(clean).group(1))
+
+    def test_every_header_badge_is_a_button(self) -> None:
+        for count in (5, 6, 7):
+            badges = "\n".join(f"[![Link {n}](https://img.shields.io/badge/Link_{n}-000)](https://example.com/{n})" for n in range(count))
+            output = MODULE.render_site(f"# Jane Doe\n\n{badges}\n\nText.\n", generated_at=FIXED_AT)
+            self.assertEqual(output.count('<a class="button '), count)
+            self.assertNotIn("<img", output)
+
+    def test_page_drops_the_readmes_link_to_itself(self) -> None:
+        link = f"[Read this profile as a web page]({MODULE.PAGES_URL})"
+        plain = "# Jane Doe\n\nBuilding careful tools.\n"
+        self.assertEqual(MODULE.render_site(f"{plain}\n{link}\n"), MODULE.render_site(plain))
+
+    def test_references_with_pages_and_more_links(self) -> None:
+        row = '**J. Doe**. "A title." *Journal of Tests* 44(4), 97-106. [[DOI](https://doi.org/10.1/a)] [[PDF](https://example.com/a.pdf)]'
+        self.assertEqual(MODULE.citation_text("2025", row), 'J. Doe. "A title." Journal of Tests 44(4), 97-106, 2025. https://doi.org/10.1/a')
+        profile = MODULE.parse_profile(f"# Jane Doe\n\n## Publications\n\n| Year | Publication |\n|---|---|\n| 2025 | {row} |\n")
+        article = MODULE.extract_publications(profile, "#me")[0]
+        self.assertEqual(article["pagination"], "97-106")
+        self.assertEqual(article["isPartOf"]["issueNumber"], "4")
+        self.assertEqual(article["isPartOf"]["isPartOf"]["volumeNumber"], "44")
+
+    def test_patents_name_their_co_inventors(self) -> None:
+        text = self.THEMED.replace("**Wind load estimation**", "**Wind load estimation** (with T. Kang)")
+        output = MODULE.render_site(text, generated_at=FIXED_AT)
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', output, re.S).group(1))["@graph"]
+        patent = next(node for node in graph if node.get("additionalType"))
+        names = {node["@id"]: node["name"] for node in graph if node.get("@type") == "Person"}
+        self.assertEqual([names[person["@id"]] for person in patent["creator"]], ["Jane Doe", "T. H.-K. Kang"])
+        self.assertIn('href="#work_wind-load-estimation"', output)
+
+    def test_quotes_are_curly_on_the_page_only(self) -> None:
+        output = MODULE.render_site(self.THEMED, generated_at=FIXED_AT)
+        self.assertIn("\u201cClustering wind pressure taps.\u201d", output)
+        self.assertIn('data-copy="J. Doe. &quot;Clustering', output)
+        self.assertEqual(MODULE.escape_text('a 5" bar and a 6" bar'), "a 5&quot; bar and a 6&quot; bar")
 
     def test_two_list_cards_split_by_length(self) -> None:
         def section(heading: str, count: int, kind: str = "list") -> object:
@@ -1607,14 +1703,84 @@ Researcher.
             self.assertIn("meta[name=theme-color]", script)
             self.assertIn(dark, script)
 
-    def test_link_preview_repeats_the_hero(self) -> None:
-        svg = MODULE.render_site_artifacts(MODULE.README_PATH.read_text(encoding="utf-8"), generated_at=FIXED_AT).og_image
-        self.assertIn('<text class="panel-title" x="834" y="112">Research outputs</text>', svg)
-        self.assertEqual(svg.count('class="row-name"'), 3)
-        self.assertIn(">3 selected, 2022-2026</text>", svg)
-        self.assertEqual(svg.count('class="theme"'), 4)
-        for gone in ("ACADEMIC RESEARCH PROFILE", "Gradient", 'class="chip"', "metric-value"):
-            self.assertNotIn(gone, svg)
+    def test_link_preview_says_who_and_what(self) -> None:
+        artifacts = MODULE.render_site_artifacts(
+            self.THEMED.replace("# Jane Doe\n", "# Jane Doe\n\n**Research Scientist | Somewhere University**\n", 1), generated_at=FIXED_AT
+        )
+        svg = artifacts.og_image
+        self.assertIn(">Research Scientist</text>", svg)
+        self.assertIn(">Somewhere University</text>", svg)
+        self.assertIn('y="114">Research</text>', svg)
+        self.assertEqual(svg.count('class="area"'), 3)
+        self.assertNotIn("https://example", svg)
+        self.assertIn(
+            'og:image:alt" content="Jane Doe, Research Scientist, Somewhere University. '
+            'Research: Structural Monitoring, Wind Engineering, Building Codes."', artifacts.html
+        )
+
+    def test_link_preview_fits_long_names(self) -> None:
+        areas = "".join(f"- **Area {n} with a rather long descriptive name**: text\n" for n in range(6))
+        md = f"# Alexandra Konstantinopoulou\n\n**{'Long role ' * 5}| {'Long place ' * 5}**\n\n## Research\n\n{areas}"
+        svg = MODULE.render_site_artifacts(md, generated_at=FIXED_AT).og_image
+        self.assertEqual(svg.count('class="area"'), 4)
+        for top, inner in re.findall(r'<text[^>]* y="(\d+)"[^>]*>(.*?)</text>', svg):
+            last = int(top) + sum(int(dy) for dy in re.findall(r' dy="(\d+)"', inner))
+            self.assertLess(last, 580, inner)
+
+    def test_only_the_listed_item_carries_its_id(self) -> None:
+        claim = 'My paper "Clustering wind pressure taps" won an award.'
+        text = self.THEMED.replace("Pressure prediction", "Wind pressure and wind load prediction")
+        text = text.replace("Researcher.\n", f"Researcher.\n\n{claim}\n", 1)
+        text = text.replace("## Publications", f"## Highlights\n\n{claim}\n\n- {claim}\n\n## Publications", 1)
+        output = MODULE.render_site(text + f"\n---\n\n{claim}\n", generated_at=FIXED_AT)
+        self.assertEqual(re.findall(r'<(\w+)[^>]* id="work_clustering-wind-pressure-taps"', output), ["tr"])
+
+    def test_preview_caption_is_the_image_alt(self) -> None:
+        output = MODULE.render_site(self.THEMED, generated_at=FIXED_AT)
+        alt = re.search(r'property="og:image:alt" content="([^"]*)"', output).group(1)
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', output, re.S).group(1))["@graph"]
+        caption = next(node["caption"] for node in graph if node["@type"] == "ImageObject")
+        self.assertEqual(caption, alt)
+        self.assertIn("Wind Engineering", caption)
+
+    def test_homepage_is_the_profile_site_badge(self) -> None:
+        badge = "[![{0}](https://img.shields.io/badge/x-y-z)]({1})"
+        md = "# Jane Doe\n\n" + "\n".join([
+            badge.format("Google Scholar Profile", "https://scholar.google.com/x"),
+            badge.format("Profile Site", "https://jane.example/"),
+        ]) + "\n\nText.\n\n## Code\n\n- [**tool**](https://example.com): x\n"
+        output = MODULE.render_site(md, generated_at=FIXED_AT)
+        self.assertRegex(output, r'href="https://jane\.example/"[^>]*>Homepage</a>')
+        self.assertRegex(output, r'href="https://scholar\.google\.com/x"[^>]*>Google Scholar Profile</a>')
+        self.assertEqual(self.person_node(md)["url"], "https://jane.example/")
+
+    def test_co_inventors_are_separate_people(self) -> None:
+        for written, names in (
+            ("A. Kim and B. Lee", ["A. Kim", "B. Lee"]),
+            ("A. Kim, B. Lee, and C. Park", ["A. Kim", "B. Lee", "C. Park"]),
+            ("A. Kim & B. Lee", ["A. Kim", "B. Lee"]),
+            ("\uac15\ud604\uad6c, \uc774\uc0c1\ubbfc", ["\uac15\ud604\uad6c", "\uc774\uc0c1\ubbfc"]),
+        ):
+            with self.subTest(written=written):
+                md = f"# Jane Doe\n\nText.\n\n## Patents\n\n![KR 1](https://img.shields.io/badge/KR_1-Granted_2023-0f766e) **Thing** (with {written}) [[Link](https://example.com/1)]\n"
+                output = MODULE.render_site(md, generated_at=FIXED_AT)
+                graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', output, re.S).group(1))["@graph"]
+                people = [node for node in graph if node["@type"] == "Person" and node["name"] != "Jane Doe"]
+                self.assertEqual([node["name"] for node in people], names)
+                self.assertEqual(len({node["@id"] for node in people}), len(names))
+
+    def test_item_labels_are_singular_words(self) -> None:
+        for heading, label in (
+            ("Journal Articles", "Journal Article"), ("Patents", "Patent"), ("Repositories", "Repository"),
+            ("Ph.D. Thesis", "Ph.D. Thesis"), ("Data Analysis", "Data Analysis"), ("Book Series", "Book Series"), ("Code", "Code"),
+        ):
+            self.assertEqual(MODULE.singular(heading), label)
+
+    def test_conference_pages_reach_the_structured_data(self) -> None:
+        md = "# Jane Doe\n\nText.\n\n## Publications\n\n### Conference Papers\n\n| Year | Publication |\n|---|---|\n| 2026 | **J. Doe**. \"A paper.\" *Big Conference (BC 2026)*, 1-5. |\n"
+        paper = MODULE.extract_publications(MODULE.parse_profile(md), "https://example.com/#person")[0]
+        self.assertEqual(paper["pagination"], "1-5")
+        self.assertEqual(paper["publication"]["name"], "Big Conference (BC 2026)")
 
     def test_long_words_wrap_anywhere_on_the_page(self) -> None:
         output = MODULE.render_site(SAMPLE_MARKDOWN, generated_at=FIXED_AT)
@@ -1637,12 +1803,12 @@ Building careful tools for infrastructure: monitoring, inspection, wind engineer
 """
         profile = MODULE.parse_profile(md)
         summary = MODULE.og_summary(profile, "fallback")
-        self.assertEqual(summary, "Research Scientist · Somewhere University. Building careful tools for infrastructure.")
+        self.assertEqual(summary, "Building careful tools for infrastructure.")
         svg = MODULE.render_site_artifacts(md, generated_at=FIXED_AT).og_image
         self.assertNotIn("...", svg.split("<desc")[0] + svg.split("</desc>")[1])
         # With no publication or patent sections the panel counts what the page holds.
-        self.assertIn('<text class="panel-title" x="834" y="112">On this page</text>', svg)
-        self.assertIn('<text class="row-meta" x="834" y="216">1 listed</text>', svg)
+        self.assertIn('<text class="panel-title" x="834" y="114">On this page</text>', svg)
+        self.assertIn('<text class="row-meta" x="834" y="220">1 listed</text>', svg)
 
 
 if __name__ == "__main__":

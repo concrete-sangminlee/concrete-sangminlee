@@ -355,7 +355,7 @@ __MODIFIED_META__
         font-family: "Fraunces", "Fraunces Fallback", serif;
         font-size: clamp(3.4rem, 7vw, 5.8rem);
         line-height: 0.95;
-        letter-spacing: -0.05em;
+        letter-spacing: -0.04em;
         overflow-wrap: anywhere;
       }
 
@@ -475,6 +475,10 @@ __MODIFIED_META__
         font-variant-numeric: tabular-nums;
         vertical-align: 1px;
         overflow-wrap: anywhere;
+      }
+
+      .badge-row .badge-chip {
+        margin-right: 0;
       }
 
       .badge-chip > span {
@@ -642,7 +646,8 @@ __MODIFIED_META__
       .nav {
         position: relative;
         display: flex;
-        gap: 24px;
+        gap: 8px;
+        margin: 0 -8px;
         overflow-x: auto;
         scrollbar-width: none;
       }
@@ -654,7 +659,7 @@ __MODIFIED_META__
       .nav::after {
         content: "";
         position: absolute;
-        left: 0;
+        left: 8px;
         bottom: 0;
         width: 100px;
         height: 2px;
@@ -669,6 +674,9 @@ __MODIFIED_META__
         align-items: center;
         flex: none;
         min-height: 44px;
+        padding: 0 8px;
+        /* Undoes the page's scroll padding: focusing a link in the sticky bar must not scroll the page. */
+        scroll-margin-top: -60px;
         color: var(--muted);
         font-size: 0.9375rem;
         font-weight: 600;
@@ -731,6 +739,13 @@ __MODIFIED_META__
         margin: 0 0 12px;
       }
 
+      /* Rows carry their own padding; the last one leaves it to the card. */
+      .section-body > ul:last-child > li:last-child,
+      .section-body > .badge-row:last-child,
+      .theme-work li:last-child {
+        padding-bottom: 0;
+      }
+
       .section-body > :last-child {
         margin-bottom: 0;
       }
@@ -768,8 +783,8 @@ __MODIFIED_META__
         color: inherit;
         text-decoration: underline;
         text-decoration-color: var(--accent);
-        text-decoration-thickness: 1.5px;
-        text-underline-offset: 0.2em;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.24em;
       }
 
       .section-body .more-link {
@@ -831,7 +846,7 @@ __MODIFIED_META__
       /* Research areas: a list of names on the left, the chosen area's text and work on the right. */
       .themes {
         display: grid;
-        grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+        grid-template-columns: minmax(0, min(15rem, 41%)) minmax(0, 1fr);
         gap: 0 36px;
         align-items: start;
       }
@@ -888,18 +903,11 @@ __MODIFIED_META__
         transform: none;
       }
 
-      /* The panels share one cell, so the card keeps the tallest panel's height and nothing below moves. */
-      .js .theme-panels {
-        display: grid;
-      }
-
-      .js .theme-panel {
-        grid-area: 1 / 1;
-        min-width: 0;
-      }
-
-      .js .theme-panel:not(.is-open) {
-        visibility: hidden;
+      /* Only on screen: paper shows every area. */
+      @media screen {
+        .js .theme-panel:not(.is-open) {
+          display: none;
+        }
       }
 
       .theme-panel p {
@@ -931,28 +939,37 @@ __MODIFIED_META__
         font-size: 0.875rem;
       }
 
+      /* The gap is a space, so it vanishes when the button starts a new line. */
+      .copy-gap {
+        word-spacing: 10px;
+      }
+
+      /* 28px to hit, but no taller than the text for the line it sits on. */
       .copy {
         min-height: 28px;
-        margin: 0 0 0 6px;
+        margin: -6px -4px;
         padding: 0 4px;
         border: 0;
         background: none;
         color: var(--muted);
         font: inherit;
         font-size: 0.875rem;
+        text-align: left;
         cursor: pointer;
       }
 
       /* The item a link on this page led to is marked like a highlighter stroke. */
-      :target .cite-title,
-      .badge-row:target strong {
+      tr:target .cite-title,
+      .badge-row:target strong,
+      li[id^="work_"]:target strong {
         background: var(--mark);
         box-decoration-break: clone;
         -webkit-box-decoration-break: clone;
       }
 
-      li[id^="work-"]:target strong {
-        background: var(--mark);
+      /* Land with the lines above in view, not cut through by the section bar. */
+      [id^="work_"] {
+        scroll-margin-top: 26px;
       }
 
       /* A dated item: the year is a key in its own column, shared with dated tables. */
@@ -972,6 +989,21 @@ __MODIFIED_META__
         margin: 0;
         padding-top: 13px;
         border-top: 1px solid var(--line);
+      }
+
+      /* What follows a table starts a new group of rows, not another table row. */
+      .table-wrap + p:not(.more-link),
+      .table-wrap + .detail-list {
+        margin: 28px 0 0;
+        border-top: 1px solid var(--line-strong);
+      }
+
+      .table-wrap + p:not(.more-link) {
+        padding: 13px 0;
+      }
+
+      .table-wrap + .detail-list li:first-child {
+        border-top: 0;
       }
 
       .table-wrap + p {
@@ -1043,10 +1075,20 @@ __MODIFIED_META__
         text-transform: uppercase;
       }
 
+      /* The badge is a key beside its text, or above it where they do not fit side by side. */
       .section-body .badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 14px;
         margin: 0;
         padding: 12px 0;
         border-top: 1px solid var(--line);
+      }
+
+      .badge-row > .badge-text {
+        flex: 1 1 26rem;
+        min-width: 0;
       }
 
       .table-wrap {
@@ -1099,6 +1141,7 @@ __MODIFIED_META__
       }
 
       .md-table-stack tbody th {
+        width: 46%;
         white-space: normal;
       }
 
@@ -1130,6 +1173,7 @@ __MODIFIED_META__
         display: flex;
         flex-wrap: wrap;
         justify-content: space-between;
+        align-items: baseline;
         gap: 4px 24px;
         margin-top: var(--gap);
         color: var(--muted);
@@ -1150,9 +1194,16 @@ __MODIFIED_META__
         text-align: inherit !important;
       }
 
-      /* Inline-block keeps an address from breaking in the middle. */
       .footer-contact a {
-        display: inline-block;
+        white-space: nowrap;
+      }
+
+      /* In em, so it follows the reader's text size: at 200% on a phone the address has to wrap. */
+      @media (max-width: 16em) {
+        .footer-contact a {
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
       }
 
       .skip-link {
@@ -1259,6 +1310,10 @@ __MODIFIED_META__
 
       /* Full-width cards put their title in a left rail, which shortens the lines beside it. */
       @media (min-width: 1200px) {
+        [id^="work_"] {
+          scroll-margin-top: 48px;
+        }
+
         .section-card.section-span-12 {
           display: grid;
           grid-template-columns: 13rem minmax(0, 1fr);
@@ -1303,6 +1358,47 @@ __MODIFIED_META__
         .section-card.section-span-7,
         .section-card.section-span-5 {
           grid-column: span 12;
+        }
+      }
+
+      /* No room for two columns: each area opens under its own name. In em, so large text gets it too;
+         42.5em is 680px at the default size. */
+      @media screen and (max-width: 42.5em) {
+        .js .themes {
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .js .theme-tabs,
+        .js .theme-panels {
+          display: contents;
+        }
+
+        .js .theme-tab {
+          order: calc(var(--i) * 2);
+        }
+
+        .js .theme-tab[aria-selected="false"]::after {
+          content: "";
+          position: absolute;
+          top: 18px;
+          right: 4px;
+          width: 7px;
+          height: 7px;
+          border: solid;
+          border-width: 0 1.5px 1.5px 0;
+          transform: rotate(45deg);
+        }
+
+        .js .theme-panel {
+          order: calc(var(--i) * 2 + 1);
+          padding: 0 0 18px 14px;
+          scroll-margin-top: 48px;
+        }
+
+        .js .theme-panel p {
+          padding-top: 2px;
         }
       }
 
@@ -1357,12 +1453,21 @@ __MODIFIED_META__
           margin: 6px 0;
         }
 
-        .themes {
-          display: block;
+        /* Name and count share a line; the last row's padding is the card's. */
+        .output-row {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          align-items: baseline;
+          gap: 0 8px;
         }
 
-        .theme-tabs {
-          margin-bottom: 8px;
+        .output-meta {
+          font-size: 0.8125rem;
+        }
+
+        .output-list {
+          margin-bottom: -11px;
         }
 
         .nav-wrap {
@@ -1370,7 +1475,9 @@ __MODIFIED_META__
         }
 
         .nav {
-          gap: 20px;
+          gap: 4px;
+          margin: 0 -12px;
+          padding: 0 4px;
         }
 
         .section-title {
@@ -1387,7 +1494,12 @@ __MODIFIED_META__
           white-space: normal;
         }
 
-        /* Tables with three or more columns become one block per row, each cell led by its column name. */
+        .table-wrap + p:not(.more-link),
+        .table-wrap + .detail-list {
+          margin-top: 14px;
+        }
+
+        /* Tables with three or more columns become one block per row: the first cell, then the others on one line. */
         .md-table-stack thead {
           position: absolute;
           width: 1px;
@@ -1398,15 +1510,14 @@ __MODIFIED_META__
         }
 
         .md-table-stack,
-        .md-table-stack tbody,
-        .md-table-stack tr,
-        .md-table-stack tbody th,
-        .md-table-stack td {
+        .md-table-stack tbody {
           display: block;
-          width: 100%;
         }
 
         .md-table-stack tr {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0 0.25em;
           padding: 10px 0;
           border-top: 1px solid var(--line);
         }
@@ -1420,25 +1531,52 @@ __MODIFIED_META__
         }
 
         .md-table-stack tbody th {
+          flex: 1 0 100%;
+          width: auto;
           font-size: 1rem;
         }
 
-        .md-table-stack td[data-label]::before {
-          content: attr(data-label) ":";
-          margin-right: 0.35em;
+        .md-table-stack td:not(:last-child)::after {
+          content: "\\00a0\\00b7";
           color: var(--muted);
-        }
-
-        .badge-row > .image-link-badge:first-child,
-        .badge-row > .badge-chip:first-child {
-          display: flex;
-          width: fit-content;
-          margin-bottom: 4px;
         }
 
         .footer,
         .footer > span {
           display: block;
+        }
+      }
+
+      /* Screen only: on paper these can push a line onto the next page. */
+      @media screen {
+        .hero-intro p {
+          text-wrap: balance;
+        }
+
+        .section-body p,
+        .section-body li,
+        .md-table td {
+          text-wrap: pretty;
+        }
+      }
+
+      /* The theme's cross-fade. The page ignores clicks while it runs, so it is short. */
+      ::view-transition-group(root) {
+        animation-duration: 120ms;
+      }
+
+      /* High contrast drops author backgrounds; these mark where the reader is. */
+      @media (forced-colors: active) {
+        .nav::after,
+        .theme-tab::before {
+          background: Highlight;
+        }
+
+        tr:target .cite-title,
+        .badge-row:target strong,
+        li[id^="work_"]:target strong {
+          background: Mark;
+          color: MarkText;
         }
       }
 
@@ -1481,7 +1619,7 @@ __MODIFIED_META__
         }
 
         body {
-          font-size: 10pt;
+          font-size: 9.5pt;
         }
 
         .page {
@@ -1498,18 +1636,10 @@ __MODIFIED_META__
           display: block;
         }
 
-        .theme-panels, .js .theme-panels {
+        .theme-panels {
           display: grid;
           grid-template-columns: 1fr 1fr;
           gap: 0 20pt;
-        }
-
-        .js .theme-panel {
-          grid-area: auto;
-        }
-
-        .js .theme-panel:not(.is-open) {
-          visibility: visible;
         }
 
         .theme-name {
@@ -1534,6 +1664,22 @@ __MODIFIED_META__
         .hero-title {
           padding: 0;
           font-size: 26pt;
+          line-height: 1;
+        }
+
+        .hero-alt-name {
+          margin-top: 4pt;
+          font-size: 12pt;
+        }
+
+        .hero-role {
+          margin-top: 8pt;
+          font-size: 10.5pt;
+        }
+
+        .hero-intro {
+          max-width: none;
+          margin-top: 4pt;
         }
 
         .hero-intro p {
@@ -1542,16 +1688,20 @@ __MODIFIED_META__
 
         .cta-row {
           display: block;
-          padding-top: 8pt;
+          padding-top: 5pt;
           font-size: 9pt;
+        }
+
+        .content-grid {
+          margin-top: 7pt;
         }
 
         .section-card,
         .section-card.section-span-12,
         .section-card.section-span-7,
         .section-card.section-span-5 {
-          margin: 0 0 10pt;
-          padding-top: 8pt;
+          margin: 0 0 6pt;
+          padding-top: 6pt;
           border-top: 0.75pt solid #999;
         }
 
@@ -1561,31 +1711,54 @@ __MODIFIED_META__
 
         .section-body,
         .section-span-12 > .section-body {
-          margin-top: 5pt;
+          margin-top: 3pt;
           padding-top: 0;
         }
 
         .stack-grid li, .signal-grid li, .detail-list li, .timeline-item, .section-body .badge-row {
-          padding: 3pt 0;
+          padding: 2pt 0;
           border: 0;
         }
 
-        .detail-list + p {
-          padding-top: 3pt;
+        .section-body p, .section-body li, .timeline-item > span {
+          line-height: 1.4;
+        }
+
+        /* A clipped or scrolling box keeps Chrome from breaking a table well, or from holding a heading to it. */
+        .table-wrap {
+          overflow: visible;
+        }
+
+        .md-table-dated thead {
+          display: none;
+        }
+
+        .detail-list + p,
+        .table-wrap + p:not(.more-link),
+        .table-wrap + .detail-list {
+          margin: 0;
+          padding: 2pt 0;
           border: 0;
         }
 
         .subheading {
-          margin: 8pt 0 2pt;
+          margin: 6pt 0 2pt;
+        }
+
+        .subheading, .theme-name {
+          font-size: 10pt;
+        }
+
+        .section-body .more-link {
+          margin-top: 4pt;
         }
 
         .md-table {
-          font-size: 9.5pt;
-          line-height: 1.45;
+          line-height: 1.4;
         }
 
         .md-table th, .md-table td {
-          padding: 3pt 8pt 3pt 0;
+          padding: 2pt 8pt 2pt 0;
           border: 0;
         }
 
@@ -1597,6 +1770,7 @@ __MODIFIED_META__
         .section-body a:not(.image-link):not(.link-card), .hero-intro a:not(.image-link), .footer a {
           margin: 0;
           padding: 0;
+          text-decoration: none;
         }
 
         .link-card {
@@ -1629,7 +1803,12 @@ __MODIFIED_META__
           border: 0;
           background: none;
           color: #000;
-          line-height: 1.5;
+          line-height: 1.4;
+        }
+
+        /* The closing line prints the address. */
+        a.button[href^="mailto:"] {
+          display: none;
         }
 
         a.button::after {
@@ -1663,12 +1842,12 @@ __MODIFIED_META__
     <script type="application/ld+json">__STRUCTURED_DATA__</script>
   </head>
   <body>
-    <a class="skip-link" href="#profile-sections">Skip to profile sections</a>
+    <a class="skip-link" href="#profile_sections">Skip to profile sections</a>
     <div class="page">
-    <main id="main-content">
+    <main id="main_content">
       <section class="hero">
         <div class="hero-main">
-          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false">
+          <button class="theme-toggle" id="theme_toggle" type="button" aria-label="Dark mode" aria-pressed="false">
             <svg class="theme-toggle-sun" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
             <svg class="theme-toggle-moon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
@@ -1678,8 +1857,8 @@ __MODIFIED_META__
             <div class="cta-row">__CTA_HTML__</div>
           </div>
         </div>
-        <section class="hero-side" aria-labelledby="outputs-title">
-          <h2 id="outputs-title">__HERO_SIDE_HEADING__</h2>
+        <section class="hero-side" aria-labelledby="outputs_title">
+          <h2 id="outputs_title">__HERO_SIDE_HEADING__</h2>
           __METRIC_HTML____LATEST_HTML__
         </section>
       </section>
@@ -1688,13 +1867,13 @@ __NAV_SECTION__
 
 __CONTENT_SECTION__
     </main>
-    <p class="visually-hidden" id="status" role="status"></p>
+    <p class="visually-hidden" id="page_status" role="status"></p>
 
       <footer class="footer">__FOOTER_CONTACT_HTML__
         <span>Built from the <a href="__REPO_URL__" target="_blank" rel="noreferrer">README on GitHub</a>.__BUILD_STAMP_HTML__</span>
       </footer>
     </div>
-    <script>(function(){var b=document.getElementById('theme-toggle');if(!b)return;var r=document.documentElement;function dark(){var c=r.getAttribute('data-theme');return c==='dark'||(c!=='light'&&window.matchMedia('(prefers-color-scheme:dark)').matches);}function sync(){b.setAttribute('aria-pressed',dark()?'true':'false');}sync();var m=window.matchMedia('(prefers-color-scheme:dark)');if(m.addEventListener)m.addEventListener('change',sync);b.addEventListener('click',function(){var n=dark()?'light':'dark';function paint(){r.setAttribute('data-theme',n);document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',n==='dark'?'__THEME_COLOR_DARK__':'__THEME_COLOR_LIGHT__');});sync();}try{localStorage.setItem('theme',n);}catch(e){}if(document.startViewTransition&&!window.matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(paint);else paint();});})()</script>
+    <script>(function(){var b=document.getElementById('theme_toggle');if(!b)return;var r=document.documentElement;function dark(){var c=r.getAttribute('data-theme');return c==='dark'||(c!=='light'&&window.matchMedia('(prefers-color-scheme:dark)').matches);}function sync(){b.setAttribute('aria-pressed',dark()?'true':'false');}sync();var m=window.matchMedia('(prefers-color-scheme:dark)');if(m.addEventListener)m.addEventListener('change',sync);b.addEventListener('click',function(){var n=dark()?'light':'dark';function paint(){r.setAttribute('data-theme',n);document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',n==='dark'?'__THEME_COLOR_DARK__':'__THEME_COLOR_LIGHT__');});sync();}try{localStorage.setItem('theme',n);}catch(e){}if(document.startViewTransition&&!window.matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(paint).ready.catch(function(){});else paint();});})()</script>
     <script>__PAGE_SCRIPT__</script>
   </body>
 </html>
@@ -1702,89 +1881,122 @@ __CONTENT_SECTION__
 
 
 # The page's behaviour: section tracking, research tabs, copying citations and the hero line.
-# Everything it adds is optional; without it the page shows all content in place.
+# With JavaScript off the page shows all content in place.
 PAGE_SCRIPT = """
 (function () {
   var still = window.matchMedia('(prefers-reduced-motion:reduce)');
   function all(selector, root) { return [].slice.call((root || document).querySelectorAll(selector)); }
 
+  // Research areas: tabs with arrow keys.
+  all('[role=tablist]').forEach(function (list) {
+    var tabs = all('[role=tab]', list);
+    function open(tab) {
+      var top = tab.getBoundingClientRect().top, shown;
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on);
+        t.tabIndex = on ? 0 : -1;
+        var panel = document.getElementById(t.getAttribute('aria-controls'));
+        panel.classList.toggle('is-open', on);
+        if (on) shown = panel;
+      });
+      // On phones areas open under their names. A longer one may have closed above this name,
+      // so keep the name where it was tapped, then bring in what opened if it is off the screen.
+      window.scrollBy({ top: tab.getBoundingClientRect().top - top, behavior: 'instant' });
+      tab.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      if (shown.getBoundingClientRect().top >= tab.getBoundingClientRect().bottom - 1) shown.scrollIntoView({ block: 'nearest' });
+    }
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { open(tab); });
+      tab.addEventListener('keydown', function (e) {
+        var step = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: -1 }[e.key];
+        if (step === undefined || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        var next = tabs[(step + tabs.length) % tabs.length];
+        next.focus({ preventScroll: true });
+        open(next);
+      });
+    });
+  });
+
   // Section links: mark the section being read.
   var nav = document.querySelector('.nav');
   if (nav) {
-    var links = all('a', nav), current = null, chosen = null, waiting = false;
+    var links = all('a', nav).filter(function (a) { return document.getElementById(a.hash.slice(1)); });
     var targets = links.map(function (a) { return document.getElementById(a.hash.slice(1)); });
+    var current = null, goal = null, landed = false, waiting = false;
     var mark = function (link) {
       if (link !== current) {
         if (current) current.removeAttribute('aria-current');
         current = link;
         if (link) {
           link.setAttribute('aria-current', 'true');
-          nav.scrollTo({ left: link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth' });
+          center(link, still.matches ? 'auto' : 'smooth');
         }
       }
       nav.style.setProperty('--x', (link ? link.offsetLeft : 0) + 'px');
-      nav.style.setProperty('--w', link ? link.offsetWidth / 100 : 0);
+      nav.style.setProperty('--w', link ? (link.offsetWidth - 16) / 100 : 0);
     };
+    var center = function (link, how) { nav.scrollTo({ left: link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2, behavior: how }); };
     var track = function () {
       waiting = false;
-      var line = 140, found = -1, top = 0;
-      var end = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-      targets.forEach(function (target, i) {
-        var y = target ? target.getBoundingClientRect().top : Infinity;
-        // Side-by-side cards share a top edge: the first one counts, unless the other was chosen.
-        if ((y <= line || (end && y < Infinity)) && (found < 0 || y > top + 4)) { found = i; top = y; }
-      });
-      if (chosen !== null && targets[chosen]) {
-        var box = targets[chosen].getBoundingClientRect();
-        if (box.top >= -4 && box.top < window.innerHeight && (end || Math.abs(box.top - top) < 5)) found = chosen;
+      var tops = targets.map(function (target) { return target.getBoundingClientRect().top; });
+      var most = document.documentElement.scrollHeight - window.innerHeight, left = most - window.scrollY;
+      // The reading line sits just under the bar. Where the page ends before the last section
+      // reaches it, the line moves down to meet that section over the final stretch.
+      var line = 140, short = tops[tops.length - 1] - line - left, found = -1, top = 0;
+      if (short > 0 && most > 0) line += short * Math.max(0, 1 - left / Math.min(short, most));
+      // Side-by-side cards share a top edge: the first one counts.
+      tops.forEach(function (y, i) { if (y <= line + 4 && (found < 0 || y > top + 4)) { found = i; top = y; } });
+      // A link names its own section for as long as the page stays where the link led.
+      if (goal) {
+        var rest = goal.getBoundingClientRect().top - 60 - parseFloat(getComputedStyle(goal).scrollMarginTop);
+        if (Math.abs(Math.min(rest, left)) < 3) {
+          landed = true;
+          targets.forEach(function (target, i) { if (target.contains(goal)) found = i; });
+        } else if (landed) goal = null;
       }
       mark(found < 0 ? null : links[found]);
     };
     var ask = function () { if (!waiting) { waiting = true; requestAnimationFrame(track); } };
-    links.forEach(function (a, i) { a.addEventListener('click', function () { chosen = i; ask(); }); });
+    var aim = function () { goal = document.getElementById(decodeURIComponent(location.hash.slice(1))); landed = false; ask(); };
+    document.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) setTimeout(aim); });
+    // From the keyboard, a link cut off at the edge comes into view. Not on a press: it would move from under the pointer.
+    nav.addEventListener('focusin', function (e) { if (e.target.matches(':focus-visible')) center(e.target, 'auto'); });
+    window.addEventListener('hashchange', aim);
     window.addEventListener('scroll', ask, { passive: true });
     window.addEventListener('resize', ask);
     if (document.fonts) document.fonts.ready.then(ask);
-    ask();
+    aim();
   }
 
-  // Research areas: tabs with arrow keys.
-  all('[role=tablist]').forEach(function (list) {
-    var tabs = all('[role=tab]', list);
-    function open(tab) {
-      tabs.forEach(function (t) {
-        var on = t === tab;
-        t.setAttribute('aria-selected', on);
-        t.tabIndex = on ? 0 : -1;
-        document.getElementById(t.getAttribute('aria-controls')).classList.toggle('is-open', on);
-      });
-    }
-    tabs.forEach(function (tab, i) {
-      tab.addEventListener('click', function () { open(tab); });
-      tab.addEventListener('keydown', function (e) {
-        var step = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: -1 }[e.key];
-        if (step === undefined) return;
-        e.preventDefault();
-        var next = tabs[(step + tabs.length) % tabs.length];
-        open(next);
-        next.focus();
-      });
-    });
-  });
-
   // Copy a reference.
-  var status = document.getElementById('status');
+  var status = document.getElementById('page_status');
   all('.copy').forEach(function (button) {
     var label = button.textContent, timer;
     function say(text) {
+      // Hold the width, or the shorter word could move to the line above.
+      button.style.minWidth = button.getBoundingClientRect().width + 'px';
       button.textContent = text;
       status.textContent = text;
       clearTimeout(timer);
       timer = setTimeout(function () { button.textContent = label; status.textContent = ''; }, 2000);
     }
+    // For browsers that refuse the clipboard API, such as some in-app ones.
+    function byHand() {
+      var box = document.createElement('textarea'), done = false;
+      box.value = button.dataset.copy;
+      box.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
+      document.body.appendChild(box);
+      box.select();
+      try { done = document.execCommand('copy'); } catch (e) {}
+      box.remove();
+      button.focus({ preventScroll: true });
+      say(done ? 'Copied' : 'Copy failed');
+    }
     button.addEventListener('click', function () {
-      if (!navigator.clipboard) { say('Copy failed'); return; }
-      navigator.clipboard.writeText(button.dataset.copy).then(function () { say('Copied'); }, function () { say('Copy failed'); });
+      if (navigator.clipboard) navigator.clipboard.writeText(button.dataset.copy).then(function () { say('Copied'); }, byHand);
+      else byHand();
     });
   });
 
@@ -2167,6 +2379,7 @@ def parse_profile(markdown: str) -> Profile:
     sections: list[Section] = []
     current_heading: str | None = None
     current_lines: list[str] = []
+    # The page's own ids contain an underscore, which slugify never writes, so no heading can take one.
     used_anchors: set[str] = set()
 
     def next_anchor(heading: str) -> str:
@@ -2215,7 +2428,16 @@ def parse_profile(markdown: str) -> Profile:
                 current_lines = current_lines[:last_rule]
     flush()
 
-    intro_blocks = parse_blocks(intro_lines)
+    # On GitHub the README links to this site. On the site that would be a link to itself.
+    intro_blocks = [
+        block
+        for block in parse_blocks(intro_lines)
+        if not (
+            block.kind == "paragraph"
+            and (link := INLINE_LINK_RE.fullmatch(block.items[0].strip()))
+            and normalize_href(link.group(2)) == PAGES_URL
+        )
+    ]
     intro = [
         block.items[0]
         for block in intro_blocks
@@ -2304,6 +2526,7 @@ def build_cta_priority(label: str) -> tuple[int, str]:
         "site",
         "homepage",
         "portfolio",
+        "cv",
         "github",
         "scholar",
         "linkedin",
@@ -2316,7 +2539,15 @@ def build_cta_priority(label: str) -> tuple[int, str]:
     return len(priority), lower
 
 
+def is_profile_site(link: Link) -> bool:
+    """The badge that lint requires, whose link is the person's homepage."""
+    return link.label.strip().lower() == "profile site"
+
+
 def pick_primary_url(links: list[Link]) -> str:
+    for link in links:
+        if is_profile_site(link) and link.href.startswith("http"):
+            return link.href
     preferred_tokens = ("profile", "site", "homepage", "portfolio")
     for link in links:
         lower = link.label.lower()
@@ -2714,8 +2945,13 @@ def render_anchor(href: str, label: str) -> str:
 YEAR_RANGE_RE = re.compile(r"(?<![\w-])((?:19|20)\d{2}-(?:19|20)\d{2})(?![\w-])")
 
 
+# A pair of straight quotes around words; an inch mark such as 5" has no partner.
+QUOTE_PAIR_RE = re.compile(r'(?<![\w"])"(?=\S)([^"]+)(?<=\S)"(?!\w)')
+
+
 def escape_text(text: str) -> str:
-    """Escape visible text, keeping year ranges such as 2021-2027 on one line."""
+    """Escape visible text, with curly quotes and year ranges such as 2021-2027 kept on one line."""
+    text = QUOTE_PAIR_RE.sub("\u201c\\1\u201d", text)
     return YEAR_RANGE_RE.sub(r'<span class="nowrap">\1</span>', html.escape(text))
 
 
@@ -2819,6 +3055,7 @@ GENERIC_LINK_RE = re.compile(
 )
 QUOTED_TITLE_RE = re.compile(r'"([^"]{4,})"')
 BOLD_NAME_RE = re.compile(r"\*\*([^*]{4,})\*\*")
+ROLE_LINE_RE = re.compile(r"^\*\*([^*]+)\*\*$")
 
 
 def add_link_context(rendered: str, source: str) -> str:
@@ -2883,6 +3120,8 @@ def render_inline(text: str) -> str:
                 continue
             safe_href = html.escape(href, quote=True)
             link_attrs = ' target="_blank" rel="noreferrer"' if href.startswith("http") else ""
+            if HANGUL_RE.search(label) and not re.search(r"[A-Za-z]", label):
+                link_attrs += ' lang="ko"'
             parts.append(f'<a href="{safe_href}"{link_attrs}>{inner}</a>')
         elif token.startswith("`"):
             parts.append(f"<code>{html.escape(token[1:-1])}</code>")
@@ -2911,7 +3150,7 @@ def render_signal_grid(items: list[str]) -> str:
             )
         else:
             rendered_items.append(f"<li>{render_inline(item)}</li>")
-    return f'<ul class="signal-grid">{"".join(rendered_items)}</ul>'
+    return f'<ul class="signal-grid" role="list">{"".join(rendered_items)}</ul>'
 
 
 LONG_WORD_RE = re.compile(r"[A-Za-z0-9_]{18,}")
@@ -2946,30 +3185,32 @@ def render_stack_grid(items: list[str]) -> str:
         )
     else:
         rendered_items = "".join(f"<li{id_attr(item)}>{soft_wrap_long_words(render_inline(item))}</li>" for item in items)
-    return f'<ul class="stack-grid">{rendered_items}</ul>'
+    return f'<ul class="stack-grid" role="list">{rendered_items}</ul>'
 
 
 def render_detail_list(items: list[str]) -> str:
-    rendered_items = "".join(f"<li>{render_inline(item)}</li>" for item in items)
-    return f'<ul class="detail-list">{rendered_items}</ul>'
+    rendered_items = "".join(f"<li{id_attr(item)}>{render_inline(item)}</li>" for item in items)
+    return f'<ul class="detail-list" role="list">{rendered_items}</ul>'
 
 
 def render_timeline(items: list[str]) -> str:
     rendered_items = "".join(
         textwrap.dedent(
             f"""
-            <li class="timeline-item">
+            <li class="timeline-item"{id_attr(item)}>
               <strong>{index:02d}</strong>
               <span>{render_inline(item)}</span>
             </li>"""
         ).strip()
         for index, item in enumerate(items, start=1)
     )
-    return f'<ol class="timeline-list">{rendered_items}</ol>'
+    return f'<ol class="timeline-list" role="list">{rendered_items}</ol>'
 
 
 # A paragraph that opens with a locally drawn badge, linked or not, such as a patent line.
-BADGE_ROW_RE = re.compile(r'^(?:<a class="image-link image-link-badge"[^>]*>)?<span class="badge-chip"')
+BADGE_ROW_RE = re.compile(
+    r'^(<a class="image-link image-link-badge"[^>]*><span class="badge-chip".*?</a>|<span class="badge-chip".*?</span></span>)\s*'
+)
 
 TABLE_OPEN = '<div class="table-wrap"><table '
 
@@ -2979,6 +3220,8 @@ THEME_STOPWORDS = frozenset(
     "a an and for from in into of on or the to with by using use used based via at as is are "
     "ai method model system study analysis approach automated automating engineering research".split()
 )
+# Words of a whole field: in an area's name they count only together with a second shared word.
+FIELD_WORDS = frozenset("building structure structural code".split())
 CAMEL_RE = re.compile(r"(?<=[a-z])(?=[A-Z])")
 WORK_HEADING_TOKENS = (*PUBLICATION_HEADING_TOKENS, *PATENT_HEADING_TOKENS, "project", "funding", "code", "software", "repository")
 PERIOD_RE = re.compile(r"\((\d{4}(?:-\d{4})?)\)")
@@ -2987,7 +3230,7 @@ PERIOD_RE = re.compile(r"\((\d{4}(?:-\d{4})?)\)")
 def theme_words(text: str) -> set[str]:
     """The telling words of a text, lower case and without a plural s."""
     words = re.findall(r"[a-z]{2,}", CAMEL_RE.sub(" ", strip_markdown(text)).replace("_", " ").lower())
-    singular = (word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word for word in words)
+    singular = (word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "is")) else word for word in words)
     return {word for word in singular if word not in THEME_STOPWORDS}
 
 
@@ -3004,7 +3247,7 @@ def work_title(source: str) -> str:
 
 def work_id(source: str) -> str:
     title = work_title(source)
-    return f"work-{slugify(title)[:60].rstrip('-')}" if title else ""
+    return f"work_{slugify(title)[:60].rstrip('-')}" if title else ""
 
 
 def id_attr(source: str) -> str:
@@ -3012,20 +3255,34 @@ def id_attr(source: str) -> str:
     return f' id="{anchor}"' if anchor else ""
 
 
-def collect_work(profile: Profile) -> list[Work]:
-    """Every paper, patent, project and repository the profile lists, in page order."""
+def singular(heading: str) -> str:
+    """"Journal Articles" as the label of one item: "Journal Article"."""
+    if heading.lower().endswith("series"):
+        return heading
+    if heading.endswith("ies"):
+        return heading[:-3] + "y"
+    return heading[:-1] if heading.endswith("s") and not heading.endswith(("ss", "is")) else heading
+
+
+def without_work_ids(rendered: str) -> str:
+    """Only a listed item may carry its id, not a sentence elsewhere that mentions the same title."""
+    return re.sub(r' id="work_[^"]*"', "", rendered)
+
+
+def collect_work(profile: Profile, themed: Section | None = None) -> list[Work]:
+    """Every paper, patent, project and repository the profile lists outside the themed section, in page order."""
     found: dict[str, Work] = {}
 
     def add(source: str, kind: str, when: str, text: str) -> None:
         anchor = work_id(source)
         if anchor and anchor not in found:
             found[anchor] = Work(
-                title=work_title(source), anchor=anchor, note=", ".join(part for part in (kind, when) if part),
+                title=work_title(source), anchor=anchor, note=", ".join(part for part in (singular(kind), when) if part),
                 words=theme_words(text),
             )
 
     for section in profile.sections:
-        if not heading_has(section.heading.lower(), WORK_HEADING_TOKENS):
+        if section is themed or not heading_has(section.heading.lower(), WORK_HEADING_TOKENS):
             continue
         kind = strip_markdown(section.heading)
         for block in section.blocks:
@@ -3051,7 +3308,7 @@ def build_themes(profile: Profile, section: Section) -> list[Theme]:
 
     Work belongs to an area when it shares two telling words with the area's name
     and text, not counting another area's name, or one word of its name that no
-    other area uses. Returns nothing
+    other area's name has and that is not a FIELD_WORDS entry. Returns nothing
     unless every item has that shape and at least two areas have work to show.
     """
     items = [item for block in section.blocks if block.kind == "list" for item in block.items]
@@ -3060,12 +3317,11 @@ def build_themes(profile: Profile, section: Section) -> list[Theme]:
         return []
     names = [theme_words(match.group(1)) for match in matches]
     words = [theme_words(match.group(0)) for match in matches]
-    work = collect_work(profile)
+    work = collect_work(profile, section)
     themes = []
     for index, match in enumerate(matches):
-        others = set().union(*(other for position, other in enumerate(words) if position != index))
         other_names = set().union(*(name for position, name in enumerate(names) if position != index))
-        own = names[index] - others
+        own = names[index] - other_names - FIELD_WORDS
         telling = words[index] - other_names
         related = [entry for entry in work if entry.words & own or len(entry.words & telling) >= 2]
         themes.append(Theme(name=strip_markdown(match.group(1)), text=match.group(2), work=related))
@@ -3080,7 +3336,7 @@ def render_themes(themes: list[Theme], anchor: str) -> str:
         tab, panel, first = f"{anchor}-tab-{index}", f"{anchor}-panel-{index}", index == 1
         state = 'aria-selected="true"' if first else 'aria-selected="false" tabindex="-1"'
         tabs.append(
-            f'<button class="theme-tab" type="button" role="tab" id="{tab}" aria-controls="{panel}" '
+            f'<button class="theme-tab" type="button" role="tab" id="{tab}" style="--i:{index}" aria-controls="{panel}" '
             f'{state}>{html.escape(theme.name)}</button>'
         )
         rows = "".join(
@@ -3088,9 +3344,9 @@ def render_themes(themes: list[Theme], anchor: str) -> str:
             for entry in theme.work
         )
         panels.append(
-            f'<div class="theme-panel{" is-open" if first else ""}" role="tabpanel" id="{panel}" aria-labelledby="{tab}" tabindex="0">'
+            f'<div class="theme-panel{" is-open" if first else ""}" role="tabpanel" id="{panel}" style="--i:{index}" aria-labelledby="{tab}" tabindex="0">'
             f'<h3 class="theme-name">{html.escape(theme.name)}</h3><p>{render_inline(theme.text)}</p>'
-            + (f'<ul class="theme-work">{rows}</ul>' if rows else "")
+            + (f'<ul class="theme-work" role="list">{rows}</ul>' if rows else "")
             + "</div>"
         )
     return (
@@ -3106,16 +3362,16 @@ def copy_button(year: str, source: str) -> str:
         return ""
     text = html.escape(citation_text(strip_markdown(year).strip(), source), quote=True)
     label = html.escape(f"Copy citation: {title}", quote=True)
-    return f' <button class="copy" type="button" data-copy="{text}" aria-label="{label}">Copy citation</button>'
+    return f'<span class="copy-gap"> </span><button class="copy" type="button" data-copy="{text}" aria-label="{label}">Copy citation</button>'
 
 
 def citation_text(year: str, source: str) -> str:
-    """A table row as one plain-text reference, with its DOI address in place of the link."""
-    doi = DOI_LINK_RE.search(source)
-    text = strip_markdown(DOI_LINK_RE.sub("", source)).strip()
+    """A table row as one plain-text reference, with its DOI, or else its first link, as an address."""
+    link = DOI_LINK_RE.search(source) or ITEM_LINK_RE.search(source)
+    text = strip_markdown(ITEM_LINK_RE.sub("", source)).strip()
     if year not in text:
         text = f"{text.rstrip('. ')}, {year}."
-    return f"{text} {doi.group(1)}" if doi else text
+    return f"{text} {link['url']}" if link else text
 
 
 def label_table(table_html: str, label_id: str | None) -> str:
@@ -3135,13 +3391,13 @@ def render_blocks(blocks: list[Block], id_prefix: str = "", default_label_id: st
             else:
                 rendered = add_link_context(render_inline(block.items[0]), block.items[0])
                 if BADGE_ROW_RE.match(rendered):
+                    rendered = BADGE_ROW_RE.sub(r'\1<span class="badge-text">', rendered, count=1) + "</span>"
                     css_class = ' class="badge-row"'
                 elif INLINE_LINK_RE.fullmatch(block.items[0].strip()):
                     css_class = ' class="more-link"'
                 else:
                     css_class = ""
-                anchor = id_attr(block.items[0]) if "badge-row" in css_class else ""
-                parts.append(f"<p{css_class}{anchor}>{rendered}</p>")
+                parts.append(f"<p{css_class}{id_attr(block.items[0])}>{rendered}</p>")
         elif block.kind == "subheading":
             heading_id = "-".join(part for part in (id_prefix, slugify(block.items[0])) if part)
             parts.append(f'<h3 class="subheading" id="{heading_id}">{html.escape(block.items[0])}</h3>')
@@ -3248,6 +3504,9 @@ def render_section(section: Section, span_class: str | None = None) -> str:
     else:
         body_html = render_blocks(section.blocks, section.anchor, title_id)
 
+    if not heading_has(section.heading.lower(), WORK_HEADING_TOKENS):
+        body_html = without_work_ids(body_html)
+
     return textwrap.dedent(
         f"""
         <article class="{classes}" id="{section.anchor}">
@@ -3269,7 +3528,7 @@ def render_output_rows(metrics: list[MetricCard]) -> str:
             rows.append(f'<li><a class="output-row" href="{html.escape(metric.href, quote=True)}">{inner}</a></li>')
         else:
             rows.append(f'<li><span class="output-row">{inner}</span></li>')
-    return f'<ul class="output-list">{"".join(rows)}</ul>'
+    return f'<ul class="output-list" role="list">{"".join(rows)}</ul>'
 
 
 def wrap_svg_lines(text: str, width: int, *, max_lines: int | None = None) -> list[str]:
@@ -3304,61 +3563,94 @@ def render_svg_text_block(lines: list[str], x: int, y: int, line_height: int, cl
     return f'<text class="{class_name}" x="{x}" y="{y}">{tspans}</text>'
 
 
-OG_BODY_WIDTH = 44
-OG_BODY_LINES = 3
 # The panel heading when the profile lists publications or patents, on the page and in the preview.
 OG_PANEL_TITLE = "Research outputs"
+# Width of the preview's left card inside its margins, and what an average character takes of the font size.
+OG_TEXT_WIDTH = 642
+OG_CHAR_WIDTH = 0.53
+# Sizes for the areas in the dark panel, largest first: font size, characters to a line, line height.
+OG_AREA_SIZES = ((31, 17, 40), (25, 21, 33), (21, 26, 28))
+OG_AREA_SPACE = 420
+
+
+def role_parts(profile: Profile) -> list[str]:
+    """"**Role | Institution**" as the first line of text, split at its bars."""
+    match = ROLE_LINE_RE.match(profile.intro[0].strip()) if profile.intro else None
+    return [strip_markdown(part).strip() for part in match.group(1).split(" | ") if part.strip()] if match else []
+
+
+def research_areas(profile: Profile) -> tuple[str, list[str]]:
+    """The heading and the bold labels of the section that lists "**Area**: text" items."""
+    for section in profile.sections:
+        if section_variant(section) in {"focus", "themes"}:
+            items = [item for block in section.blocks if block.kind == "list" for item in block.items]
+            matches = [LABELED_ITEM_RE.match(item.strip()) for item in items]
+            if items and all(matches):
+                return strip_markdown(section.heading), [strip_markdown(match.group(1)) for match in matches]
+    return "", []
 
 
 def og_summary(profile: Profile, description: str) -> str:
-    """Text for the link preview body that fits without being cut mid-sentence.
+    """The preview's sentence: the first paragraph after the role line, up to its first colon if it is long."""
+    paragraphs = [strip_markdown(paragraph).strip() for paragraph in profile.intro[1 if role_parts(profile) else 0:]]
+    text = next((paragraph for paragraph in paragraphs if paragraph), "")
+    if len(text) > 60 and ": " in text:
+        text = text.split(": ", 1)[0]
+    return text.rstrip(".") + "." if text else description
 
-    Uses the intro paragraphs, keeping only the opening clause of a long one
-    (text before its first ": "), and falls back to the meta description.
+
+def render_og_image(profile: Profile, description: str, metrics: list[MetricCard]) -> str:
+    """The link preview: who this is on the left, the research areas on the dark panel.
+
+    Chats show it about 360 pixels wide, so it holds little and sets it large.
     """
-    parts: list[str] = []
-    for paragraph in profile.intro:
-        text = strip_markdown(paragraph).replace(" | ", " \u00b7 ").strip()
-        if not text:
-            continue
-        if len(text) > 60 and ": " in text:
-            text = text.split(": ", 1)[0]
-        parts.append(text.rstrip(".") + ".")
-    summary = " ".join(parts)
-    if not summary or len(summary) > OG_BODY_WIDTH * OG_BODY_LINES - 6:
-        return description
-    return summary
 
+    def line(text: str, y: int, css_class: str, size: int) -> str:
+        fitted = min(size, int(OG_TEXT_WIDTH / (OG_CHAR_WIDTH * max(len(text), 1))))
+        return f'  <text class="{css_class}" x="84" y="{y}" font-size="{fitted}">{html.escape(text)}</text>'
 
-def render_og_image(profile: Profile, description: str, tags: list[str], metrics: list[MetricCard], canonical_url: str) -> str:
-    """The link preview: the page's own hero, with the name card on the left and the dark panel on the right."""
     title_lines = wrap_svg_lines(profile.title, width=12, max_lines=2)
-    description_lines = wrap_svg_lines(og_summary(profile, description), width=OG_BODY_WIDTH, max_lines=OG_BODY_LINES)
-    # A one-line name leaves room, so everything below it moves up.
-    lift = 88 * (2 - len(title_lines))
-    body_y = 328 - lift
+    # A name on two lines starts higher, so the summary still ends inside the card.
+    y = 172 if len(title_lines) == 1 else 144
+    left = [f'  {render_svg_text_block(title_lines, 80, y, 88, "title")}']
+    y += 88 * (len(title_lines) - 1)
+    for index, part in enumerate(role_parts(profile)[:2]):
+        y += 50 if index else 80
+        left.append(line(part, y, "place" if index else "role", 34 if index else 38))
+    y += 70
+    left.append(
+        f'  <path d="M84 {y}h156c22 0 30-32 50-32s28 58 50 58 26-42 44-42 26 24 44 24 24-8 42-8h256" '
+        'fill="none" stroke="#ca5a3f" stroke-width="3" />'
+    )
+    summary = wrap_svg_lines(og_summary(profile, description), width=30, max_lines=3 if len(title_lines) == 1 else 2)
+    left.append(f'  {render_svg_text_block(summary, 84, y + 88, 46, "body")}')
 
-    # Research themes as ruled rows in two columns, like the page's Research card.
-    theme_lines: list[str] = []
-    themes_y = body_y + 40 * (len(description_lines) - 1) + 52
-    for index, tag in enumerate(tags[:4]):
-        x = 84 + (index % 2) * 335
-        y = themes_y + (index // 2) * 46
-        theme_lines.extend([
-            f'  <rect x="{x}" y="{y}" width="307" height="1" fill="#102522" fill-opacity="0.12" />',
-            f'  <text class="theme" x="{x}" y="{y + 31}">{html.escape(truncate(strip_markdown(tag), 29))}</text>',
-        ])
+    heading, areas = research_areas(profile)
+    rows: list[str] = []
+    top = 152
 
-    row_lines: list[str] = []
-    for index, metric in enumerate(metrics[:OUTPUT_METRIC_LIMIT]):
-        top = 148 + index * 92
-        # Without publication or patent sections the rows are plain counts of what the page holds.
-        note = metric.note or f"{metric.value} listed"
-        row_lines.extend([
-            f'  <rect x="834" y="{top}" width="282" height="1" fill="#f8f2ea" fill-opacity="0.16" />',
-            f'  <text class="row-name" x="834" y="{top + 40}">{html.escape(truncate(metric.label, 22))}</text>',
-            f'  <text class="row-meta" x="834" y="{top + 68}">{html.escape(truncate(note, 30))}</text>',
-        ])
+    def rule(at: int) -> str:
+        return f'  <rect x="834" y="{at}" width="282" height="1" fill="#f8f2ea" fill-opacity="0.16" />'
+
+    if areas:
+        for size, width, leading in OG_AREA_SIZES:
+            wrapped = [wrap_svg_lines(area, width=width, max_lines=2) for area in areas[:4]]
+            if sum(leading * len(lines) + 38 for lines in wrapped) <= OG_AREA_SPACE:
+                break
+        for lines in wrapped:
+            rows += [rule(top), f'  <g font-size="{size}">{render_svg_text_block(lines, 834, top + leading + 11, leading, "area")}</g>']
+            top += leading * len(lines) + 38
+    else:
+        # A profile without research areas shows its counts, as the page's own panel does.
+        heading = OG_PANEL_TITLE if any(metric.href for metric in metrics) else "On this page"
+        for metric in metrics[:OUTPUT_METRIC_LIMIT]:
+            note = metric.note or f"{metric.value} listed"
+            rows += [
+                rule(top),
+                f'  <text class="row-name" x="834" y="{top + 40}">{html.escape(truncate(metric.label, 22))}</text>',
+                f'  <text class="row-meta" x="834" y="{top + 68}">{html.escape(truncate(note, 30))}</text>',
+            ]
+            top += 92
 
     lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{OG_IMAGE_WIDTH}" height="{OG_IMAGE_HEIGHT}" viewBox="0 0 {OG_IMAGE_WIDTH} {OG_IMAGE_HEIGHT}" role="img" aria-labelledby="title desc">',
@@ -3366,37 +3658,34 @@ def render_og_image(profile: Profile, description: str, tags: list[str], metrics
         f'  <desc id="desc">{html.escape(description)}</desc>',
         '  <defs>',
         '    <style>',
-        '      .title { fill: #102522; font: 700 92px Fraunces, Georgia, serif; letter-spacing: -0.05em; }',
-        '      .body { fill: #102522; font: 500 27px Manrope, Arial, sans-serif; }',
-        '      .theme { fill: #33443f; font: 600 21px Manrope, Arial, sans-serif; }',
-        '      .url { fill: #556762; font: 600 18px Manrope, Arial, sans-serif; }',
-        '      .panel-title { fill: #f8f2ea; font: 700 34px Fraunces, Georgia, serif; letter-spacing: -0.03em; }',
-        '      .row-name { fill: #f8f2ea; font: 700 24px Manrope, Arial, sans-serif; }',
-        '      .row-meta { fill: #f8f2ea; fill-opacity: 0.72; font: 500 20px Manrope, Arial, sans-serif; }',
+        '      text { font-family: Manrope, Arial, sans-serif; }',
+        '      .title { fill: #102522; font: 700 100px Fraunces, Georgia, serif; letter-spacing: -0.04em; }',
+        '      .role { fill: #102522; font-weight: 700; }',
+        '      .place { fill: #556762; font-weight: 600; }',
+        '      .body { fill: #102522; font-weight: 500; font-size: 34px; }',
+        '      .panel-title { fill: #f8f2ea; font: 700 38px Fraunces, Georgia, serif; letter-spacing: -0.03em; }',
+        '      .area, .row-name { fill: #f8f2ea; font-weight: 700; }',
+        '      .row-name { font-size: 24px; }',
+        '      .row-meta { fill: #f8f2ea; fill-opacity: 0.72; font-weight: 500; font-size: 20px; }',
         '    </style>',
         '  </defs>',
         f'  <rect width="{OG_IMAGE_WIDTH}" height="{OG_IMAGE_HEIGHT}" fill="{THEME_COLOR_LIGHT}" />',
         '  <rect x="40.5" y="40.5" width="729" height="549" rx="24" fill="#fefaf3" stroke="#102522" stroke-opacity="0.12" />',
         '  <rect x="790" y="40" width="370" height="550" rx="24" fill="#12211f" />',
-        f'  {render_svg_text_block(title_lines, 80, 250 - lift, 88, "title")}',
-        f'  {render_svg_text_block(description_lines, 84, body_y, 40, "body")}',
-        *theme_lines,
-        f'  <text class="url" x="84" y="556">{html.escape(canonical_url)}</text>',
-        f'  <text class="panel-title" x="834" y="112">{html.escape(OG_PANEL_TITLE if any(metric.href for metric in metrics) else "On this page")}</text>',
-        *row_lines,
+        *left,
+        f'  <text class="panel-title" x="834" y="114">{html.escape(truncate(heading, 16))}</text>',
+        *rows,
         '</svg>',
         '',
     ]
     return "\n".join(lines)
 
 
-def build_og_image_alt(profile: Profile, tags: list[str]) -> str:
-    if tags:
-        return truncate(
-            f"{profile.title} profile preview highlighting {', '.join(tags[:3])}.",
-            120,
-        )
-    return truncate(f"{profile.title} profile preview.", 120)
+def build_og_image_alt(profile: Profile) -> str:
+    """What the preview image says, for people who hear it."""
+    who = ", ".join([profile.title, *role_parts(profile)[:2]])
+    heading, areas = research_areas(profile)
+    return truncate(f"{who}. {heading}: {', '.join(areas[:4])}." if areas else f"{who}, profile preview.", 200)
 
 
 DEGREE_LEVELS: dict[str, str] = {
@@ -3527,8 +3816,13 @@ PUBLICATION_RE = re.compile(
     r'\*(?P<venue>[^*]+?)\*'
     r'(?P<rest>.*)$'
 )
-DOI_LINK_RE = re.compile(rf"\[\[DOI\]\(({LINK_TARGET})\)\]")
-VOLUME_ISSUE_RE = re.compile(r"^(\d+)\s*\(\s*(\d+)\s*\)$")
+DOI_LINK_RE = re.compile(rf"\[\[DOI\]\((?P<url>{LINK_TARGET})\)\]")
+# Any "[[label](url)]" an item ends with: DOI, PDF, Google Patents.
+ITEM_LINK_RE = re.compile(rf"\[\[(?P<label>[^\]]+)\]\((?P<url>{LINK_TARGET})\)\]")
+# "44(4)", "44(4), 121", "122(5), 97-106" or "44": volume, issue, and pages or article number.
+VOLUME_ISSUE_RE = re.compile(r"^(?P<volume>\d+)\s*(?:\(\s*(?P<issue>[\d-]+)\s*\))?(?:\s*,\s*(?P<pages>\w+(?:-\w+)?))?$")
+# A conference paper has no volume: only its pages, "1-5", or article number, "121".
+PAGES_RE = re.compile(r"^(?P<pages>\d+(?:-\d+)?)$")
 # DOIs also appear inside publisher URLs such as https://ascelibrary.org/doi/10.1061/...
 DOI_VALUE_RE = re.compile(r"\b(10\.\d{4,9}/[^\s?#]+)")
 CONFERENCE_TOKENS = ("conference", "congress", "proceedings", "symposium", "workshop")
@@ -3542,7 +3836,7 @@ AUTHOR_ALIASES: dict[str, str] = {"T. Kang": "T. H.-K. Kang"}
 
 def parse_authors(authors_str: str, person_id: str) -> list[dict[str, object]]:
     parsed: list[dict[str, object]] = []
-    for raw in authors_str.split(","):
+    for raw in re.split(r",\s*(?:and\s+|&\s*)?|\s+(?:and|&)\s+", authors_str):
         is_self = "**" in raw
         name = strip_markdown(raw).strip(" .")
         if not name:
@@ -3582,8 +3876,8 @@ def extract_publications(profile: Profile, person_id: str) -> list[dict[str, obj
                 pub_text = row[pub_idx].strip()
 
                 doi_match = DOI_LINK_RE.search(pub_text)
-                doi_url = doi_match.group(1) if doi_match else ""
-                pub_text_clean = DOI_LINK_RE.sub("", pub_text).strip(" .")
+                doi_url = doi_match["url"] if doi_match else ""
+                pub_text_clean = ITEM_LINK_RE.sub("", pub_text).strip(" .")
 
                 match = PUBLICATION_RE.match(pub_text_clean)
                 if not match:
@@ -3595,6 +3889,7 @@ def extract_publications(profile: Profile, person_id: str) -> list[dict[str, obj
                 if not title or not venue:
                     continue
 
+                pages = ""
                 publication_event: dict[str, object] | None = None
                 is_part_of: dict[str, object] | None = None
                 if is_conference:
@@ -3603,31 +3898,28 @@ def extract_publications(profile: Profile, person_id: str) -> list[dict[str, obj
                         "@type": "PublicationEvent",
                         "name": venue,
                     }
+                    pages_match = PAGES_RE.match(volume)
+                    pages = pages_match["pages"] if pages_match else ""
                 else:
                     periodical: dict[str, object] = {
                         "@type": "Periodical",
                         "name": venue,
                     }
+                    is_part_of = periodical
                     vi_match = VOLUME_ISSUE_RE.match(volume)
                     if vi_match:
-                        vol_num, iss_num = vi_match.groups()
-                        is_part_of = {
-                            "@type": "PublicationIssue",
-                            "issueNumber": iss_num,
-                            "isPartOf": {
-                                "@type": "PublicationVolume",
-                                "volumeNumber": vol_num,
-                                "isPartOf": periodical,
-                            },
-                        }
-                    elif volume.isdigit():
                         is_part_of = {
                             "@type": "PublicationVolume",
-                            "volumeNumber": volume,
-                            "isPartOf": periodical,
+                            "volumeNumber": vi_match["volume"],
+                            "isPartOf": is_part_of,
                         }
-                    else:
-                        is_part_of = periodical
+                        if vi_match["issue"]:
+                            is_part_of = {
+                                "@type": "PublicationIssue",
+                                "issueNumber": vi_match["issue"],
+                                "isPartOf": is_part_of,
+                            }
+                        pages = vi_match["pages"] or ""
 
                 article: dict[str, object] = {
                     "@type": "ScholarlyArticle",
@@ -3639,6 +3931,8 @@ def extract_publications(profile: Profile, person_id: str) -> list[dict[str, obj
                     article["isPartOf"] = is_part_of
                 if publication_event is not None:
                     article["publication"] = publication_event
+                if pages:
+                    article["pagination"] = pages
                 if year:
                     article["datePublished"] = year
                 if doi_url:
@@ -3660,7 +3954,8 @@ PATENT_ADDITIONAL_TYPE = "https://www.wikidata.org/wiki/Q253623"
 PATENT_NUMBER_RE = re.compile(r"/patent/([A-Z0-9]+)(?:/|$)")
 PATENT_BADGE_YEAR_RE = re.compile(r"Granted[_\s]*(\d{4})")
 PATENT_NAME_RE = re.compile(r"\*\*([^*]+)\*\*")
-PATENT_LINK_RE = re.compile(rf"\[\[([^\]]+)\]\(({LINK_TARGET})\)\]")
+# "**Name** (with T. H.-K. Kang)": the co-inventors.
+PATENT_WITH_RE = re.compile(r"\*\*\s*\(with ([^)]+)\)")
 PROJECT_RE = re.compile(
     r"^\*\*(?P<name>[^*]+)\*\*\s*\((?P<period>[^)]+)\)\s*:\s*(?P<funder>.+?)\s*$"
 )
@@ -3716,7 +4011,7 @@ def extract_patents(profile: Profile, person_id: str) -> list[dict[str, object]]
                 continue
             text = block.items[0]
             name_m = PATENT_NAME_RE.search(text)
-            link_m = PATENT_LINK_RE.search(text)
+            link_m = ITEM_LINK_RE.search(text)
             if not name_m:
                 continue
             name = name_m.group(1).strip()
@@ -3727,7 +4022,7 @@ def extract_patents(profile: Profile, person_id: str) -> list[dict[str, object]]
                 "creator": {"@id": person_id},
             }
             if link_m:
-                url = link_m.group(2)
+                url = link_m["url"]
                 patent["url"] = url
                 num_m = PATENT_NUMBER_RE.search(url)
                 if num_m:
@@ -3736,6 +4031,9 @@ def extract_patents(profile: Profile, person_id: str) -> list[dict[str, object]]
                         "propertyID": "patent number",
                         "value": num_m.group(1),
                     }
+            with_m = PATENT_WITH_RE.search(text)
+            if with_m:
+                patent["creator"] = [{"@id": person_id}, *parse_authors(with_m.group(1), person_id)]
             year_m = PATENT_BADGE_YEAR_RE.search(text)
             if year_m:
                 patent["datePublished"] = year_m.group(1)
@@ -3764,7 +4062,8 @@ def build_structured_data(
     same_as = [
         link.href
         for link in links
-        if link.href.startswith("http") and link.href.rstrip("/") != homepage_url.rstrip("/")
+        # Other profiles of the person; a page or file on their own site, such as a CV, is not one.
+        if link.href.startswith("http") and not f"{link.href.rstrip('/')}/".startswith(f"{homepage_url.rstrip('/')}/")
     ]
     if GITHUB_PROFILE_URL not in same_as:
         same_as.append(GITHUB_PROFILE_URL)
@@ -3800,7 +4099,7 @@ def build_structured_data(
             "contentUrl": og_image_url,
             "width": OG_IMAGE_WIDTH,
             "height": OG_IMAGE_HEIGHT,
-            "caption": build_og_image_alt(profile, tags),
+            "caption": build_og_image_alt(profile),
         },
         {
             "@type": "Person",
@@ -3860,53 +4159,48 @@ def build_structured_data(
         }
 
     patents = extract_patents(profile, person_id)
-    if patents:
-        graph.extend(patents)
-
-    research_projects = extract_research_projects(profile, person_id)
-    if research_projects:
-        graph.extend(research_projects)
-
     publications = extract_publications(profile, person_id)
-    if publications:
-        base = person_id.rsplit("#", 1)[0]
-        co_author_ids: dict[str, str] = {}
-        co_author_entities: list[dict[str, object]] = []
-        for article in publications:
-            new_authors: list[dict[str, object]] = []
-            for author in article.get("author", []):  # type: ignore[assignment]
-                if isinstance(author, dict) and "@id" in author and "@type" not in author:
-                    new_authors.append(author)
-                    continue
-                if isinstance(author, dict) and author.get("@type") == "Person" and "name" in author:
-                    written = str(author["name"])
-                    name = AUTHOR_ALIASES.get(written, written)
-                    if name not in co_author_ids:
-                        slug = slugify(name) or f"co-author-{len(co_author_ids) + 1}"
-                        cid = f"{base}#person-{slug}"
-                        co_author_ids[name] = cid
-                        entity: dict[str, object] = {"@type": "Person", "@id": cid, "name": name}
-                        aliases = sorted(alias for alias, target in AUTHOR_ALIASES.items() if target == name)
-                        if aliases:
-                            entity["alternateName"] = aliases
-                        co_author_entities.append(entity)
-                    new_authors.append({"@id": co_author_ids[name]})
-                else:
-                    new_authors.append(author)
-            article["author"] = new_authors
-        graph.extend(co_author_entities)
-        graph.extend(publications)
+
+    # One node per co-author, shared by papers and patents.
+    base = person_id.rsplit("#", 1)[0]
+    co_authors: dict[str, dict[str, object]] = {}
+
+    def linked(people: list[dict[str, object]]) -> list[dict[str, object]]:
+        references: list[dict[str, object]] = []
+        for person in people:
+            if "name" in person:
+                written = str(person["name"])
+                name = AUTHOR_ALIASES.get(written, written)
+                if name not in co_authors:
+                    # slugify falls back to "section" for a name without Latin letters.
+                    slug = slugify(name)
+                    if slug == "section":
+                        slug = f"co-author-{len(co_authors) + 1}"
+                    co_authors[name] = {"@type": "Person", "@id": f"{base}#person-{slug}", "name": name}
+                    aliases = sorted(alias for alias, target in AUTHOR_ALIASES.items() if target == name)
+                    if aliases:
+                        co_authors[name]["alternateName"] = aliases
+                person = {"@id": co_authors[name]["@id"]}
+            references.append(person)
+        return references
+
+    for patent in patents:
+        if isinstance(patent["creator"], list):
+            patent["creator"] = linked(patent["creator"])
+    for article in publications:
+        article["author"] = linked(article["author"])  # type: ignore[arg-type]
+    graph.extend(patents)
+    graph.extend(extract_research_projects(profile, person_id))
+    graph.extend(co_authors.values())
+    graph.extend(publications)
 
     if generated_at is not None:
-        graph[1]["dateModified"] = generated_at.date().isoformat()
+        graph[1]["dateModified"] = generated_at.replace(microsecond=0).isoformat()
 
     payload = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)
     # The JSON sits inside a <script> element, where "</script>" or "<!--" in any
     # README-derived string would end or corrupt the block. Escaping "<" prevents that.
     return payload.replace("<", "\\u003c")
-
-
-ROLE_LINE_RE = re.compile(r"^\*\*([^*]+)\*\*$")
 
 
 def render_site_artifacts(
@@ -3924,8 +4218,7 @@ def render_site_artifacts(
     # so the page is canonical for itself; the README's Profile Site link is the homepage.
     homepage_url = pick_primary_url(links)
     canonical_url = asset_base_url
-    og_image_url = urljoin(asset_base_url, OG_RASTER_FILENAME)
-    og_image_alt = build_og_image_alt(profile, tags)
+    og_image_alt = build_og_image_alt(profile)
     keywords = build_keywords(profile, tags)
     if built_at is not None:
         generated_label = built_at.strftime("%Y-%m-%d %H:%M UTC")
@@ -3934,12 +4227,23 @@ def render_site_artifacts(
             f'{built_at.strftime("%Y-%m-%d")}</time>'
         )
     else:
-        generated_label = ""
         build_stamp_html = ""
     output_metrics = build_output_metrics(profile)
     metrics = output_metrics or build_metric_cards(profile, links, tags)
+    og_image = render_og_image(profile, description, metrics)
+    # Chats and social sites keep a preview image for as long as its address stays the same.
+    og_version = hashlib.sha256(og_image.encode("utf-8")).hexdigest()[:8]
+    og_image_url = f"{urljoin(asset_base_url, OG_RASTER_FILENAME)}?v={og_version}"
 
-    cta_hrefs = {link.href for link in links[:5]}
+    # Every badge link in the header becomes a button. Without badges, the first links fill in.
+    header_hrefs = {
+        normalize_href(match[2])
+        for block in profile.intro_blocks
+        for item in block.items
+        for match in LINKED_IMAGE_RE.findall(item)
+    }
+    cta_links = [link for link in links if link.href in header_hrefs] or links[:5]
+    cta_hrefs = {link.href for link in cta_links}
 
     def duplicates_cta(block: Block) -> bool:
         if block.kind != "paragraph" or not is_media_only_text(block.items[0]):
@@ -3963,7 +4267,7 @@ def render_site_artifacts(
             )
             del intro_blocks[position]
         break
-    intro_html = render_blocks(intro_blocks)
+    intro_html = without_work_ids(render_blocks(intro_blocks))
     if not intro_html and not role_html:
         intro_html = "<p>Profile content is maintained in README.md.</p>"
     if intro_html:
@@ -3971,15 +4275,16 @@ def render_site_artifacts(
 
     footer_contact_html = ""
     if profile.footer_blocks:
-        footer_contact_html = f'\n        <div class="footer-contact">{render_blocks(profile.footer_blocks)}</div>'
+        footer_contact_html = f'\n        <div class="footer-contact">{without_work_ids(render_blocks(profile.footer_blocks))}</div>'
 
-    cta_links = links[:5]
     cta_html = ""
     for index, link in enumerate(cta_links):
         safe_href = html.escape(link.href, quote=True)
         target = ' target="_blank" rel="noreferrer"' if link.href.startswith("http") else ""
         button_class = "button button-primary" if index == 0 else "button button-secondary"
-        cta_html += f'<a class="{button_class}" href="{safe_href}"{target}>{html.escape(link.label)}</a>'
+        # The README's "Profile Site" badge leads away from this page, which is a profile site itself.
+        label = "Homepage" if is_profile_site(link) else link.label
+        cta_html += f'<a class="{button_class}" href="{safe_href}"{target}>{html.escape(label)}</a>'
     if not cta_html:
         cta_html = f'<a class="button button-primary" href="{html.escape(REPO_URL, quote=True)}" target="_blank" rel="noreferrer">Repository</a>'
 
@@ -4000,7 +4305,7 @@ def render_site_artifacts(
     )
 
     # Keep an item's id only where a research area links to it, and only on its first row.
-    linked_work = set(re.findall(r'href="#(work-[^"]*)"', section_html))
+    linked_work = set(re.findall(r'href="#(work_[^"]*)"', section_html))
 
     def linked_once(match: re.Match[str]) -> str:
         if match.group(1) not in linked_work:
@@ -4008,7 +4313,7 @@ def render_site_artifacts(
         linked_work.remove(match.group(1))
         return match.group(0)
 
-    section_html = re.sub(r' id="(work-[^"]*)"', linked_once, section_html)
+    section_html = re.sub(r' id="(work_[^"]*)"', linked_once, section_html)
 
     nav_section_html = ""
     content_section_html = ""
@@ -4016,7 +4321,7 @@ def render_site_artifacts(
         nav_section_html = f'<div class="nav-wrap"><nav class="nav" aria-label="Section navigation">{nav_html}</nav></div>'
         content_section_html = textwrap.dedent(
             f"""
-            <section class="content-grid" id="profile-sections" tabindex="-1">
+            <section class="content-grid" id="profile_sections" tabindex="-1">
 {section_html}
             </section>
             """
@@ -4048,7 +4353,6 @@ def render_site_artifacts(
         profile_last_name = ""
         profile_first_name = profile.title
 
-    og_image = render_og_image(profile, description, tags, metrics, homepage_url)
     structured_data = build_structured_data(
         profile=profile,
         page_title=page_title,
@@ -4087,7 +4391,6 @@ def render_site_artifacts(
         "__LATEST_HTML__": latest_html,
         "__NAV_SECTION__": nav_section_html,
         "__CONTENT_SECTION__": content_section_html,
-        "__GENERATED_AT__": generated_label,
         "__BUILD_STAMP_HTML__": build_stamp_html,
         "__FOOTER_CONTACT_HTML__": footer_contact_html,
         "__HERO_SIDE_HEADING__": html.escape(hero_side_heading),
@@ -4096,10 +4399,14 @@ def render_site_artifacts(
         "__REPO_URL__": html.escape(REPO_URL, quote=True),
     }
 
+    # The policy is built from the template's own scripts, so one that README text brings in is not allowed.
+    own_scripts = HTML_TEMPLATE
+    for token in ("__PAGE_SCRIPT__", "__THEME_COLOR_LIGHT__", "__THEME_COLOR_DARK__"):
+        own_scripts = own_scripts.replace(token, replacements[token])
     output = HTML_TEMPLATE
     for token, value in replacements.items():
         output = output.replace(token, value)
-    output = output.replace("__CSP_META__", f'    <meta http-equiv="Content-Security-Policy" content="{build_csp(output)}" />')
+    output = output.replace("__CSP_META__", f'    <meta http-equiv="Content-Security-Policy" content="{build_csp(own_scripts)}" />')
 
     favicon_letter = profile.title[0].upper() if profile.title else "?"
     favicon = render_favicon(favicon_letter)

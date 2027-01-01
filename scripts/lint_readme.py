@@ -84,6 +84,7 @@ def lint(markdown: str) -> list[Problem]:
                 problems.append(Problem(number, "Image has no alt text."))
 
     section = ""
+    conference = False
     table_header: list[str] | None = None
     table_years: list[tuple[int, int]] = []
     news_years: list[tuple[int, int]] = []
@@ -109,7 +110,7 @@ def lint(markdown: str) -> list[Problem]:
                 problems.append(Problem(number, "Patent has no **bold name**."))
             if not site.PATENT_BADGE_YEAR_RE.search(text):
                 problems.append(Problem(number, "Patent has no Granted_YYYY badge."))
-            if not site.PATENT_LINK_RE.search(text):
+            if not site.ITEM_LINK_RE.search(text):
                 problems.append(Problem(number, "Patent has no [[label](url)] link."))
         paragraph = []
 
@@ -122,7 +123,10 @@ def lint(markdown: str) -> list[Problem]:
                 check_order(news_years, "News items")
                 news_years = []
             section = raw[3:].strip().lower()
+            conference = False
             continue
+        if line.startswith("### "):
+            conference = any(token in line.lower() for token in site.CONFERENCE_TOKENS)
         if not line or line in site.HORIZONTAL_RULES or line.startswith("### "):
             flush_table()
             flush_patent_paragraph()
@@ -136,7 +140,7 @@ def lint(markdown: str) -> list[Problem]:
             if is_separator(cells):
                 continue
             if section.startswith("publication"):
-                lint_publication_row(number, cells, table_header, problems, table_years)
+                lint_publication_row(conference, number, cells, table_header, problems, table_years)
             elif section.startswith(("background", "education")):
                 lint_background_row(number, cells, table_header, problems)
             continue
@@ -171,6 +175,7 @@ def column(header: list[str], *names: str) -> int | None:
 
 
 def lint_publication_row(
+    conference: bool,
     number: int,
     cells: list[str],
     header: list[str],
@@ -190,8 +195,17 @@ def lint_publication_row(
     if pub_index >= len(cells):
         problems.append(Problem(number, "Publication row is missing its publication cell."))
         return
-    text = site.DOI_LINK_RE.sub("", cells[pub_index]).strip(" .")
-    if not site.PUBLICATION_RE.match(text):
+    text = site.ITEM_LINK_RE.sub("", cells[pub_index]).strip(" .")
+    match = site.PUBLICATION_RE.match(text)
+    details = match["rest"].strip(" .,") if match else ""
+    shape, expected = (site.PAGES_RE, "pages, such as 1-5") if conference else (site.VOLUME_ISSUE_RE, "volume(issue), or volume(issue), pages")
+    if details and not shape.match(details):
+        problems.append(Problem(
+            number,
+            f'"{details}" after the venue should be {expected}. '
+            "It would be left out of the structured data.",
+        ))
+    if not match:
         problems.append(Problem(
             number,
             'Publication should read: Authors. "Title." *Venue* volume(issue). '

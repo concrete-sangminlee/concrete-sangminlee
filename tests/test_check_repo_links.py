@@ -167,6 +167,42 @@ class CheckRepoLinksTests(unittest.TestCase):
             self.assertEqual(MODULE.lookup_repo("jane/tool", attempts=3), MODULE.UNREACHABLE)
         self.assertEqual(urlopen.call_count, 3)
 
+    def test_links_to_the_owners_site(self) -> None:
+        root = MODULE.SITE_ROOT
+        pages = {root: (200, '<section id="publications">'), root + "cv.pdf": (404, ""), root + "ko/": (0, "")}
+
+        def run(markdown: str) -> tuple[int, str]:
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "README.md"
+                path.write_text(markdown, encoding="utf-8")
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), mock.patch.dict(os.environ, {"GITHUB_ACTIONS": ""}):
+                    code = MODULE.check_site_links(path, fetch=pages.__getitem__)
+            return code, out.getvalue()
+
+        self.assertEqual(run(f"[Site]({root}) [List]({root}#publications)")[0], 0)
+        self.assertEqual(run(f"[Korean]({root}ko/)")[0], 0)
+        for bad, message in (("cv.pdf", "is not there (404)"), ("#papers", 'has no section "#papers"')):
+            code, output = run(f"[x]({root}{bad})")
+            self.assertEqual(code, 1)
+            self.assertIn(message, output)
+        # A page that cannot be reached is a warning, even when the link names a section.
+        self.assertEqual(run(f"[x]({root}ko/#news)")[0], 0)
+
+    def test_a_broken_site_link_fails_the_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "README.md"
+            path.write_text("# x", encoding="utf-8")
+            with mock.patch.object(MODULE, "check", return_value=0), mock.patch.object(MODULE, "check_site_links", return_value=1):
+                self.assertEqual(MODULE.main(["check_repo_links.py", str(path)]), 1)
+
+    def test_a_missing_page_is_told_from_an_unreachable_one(self) -> None:
+        gone = urllib.error.HTTPError(MODULE.SITE_ROOT, 404, "Not Found", None, None)
+        with mock.patch.object(MODULE.urllib.request, "urlopen", side_effect=gone):
+            self.assertEqual(MODULE.fetch_page(MODULE.SITE_ROOT), (404, ""))
+        with mock.patch.object(MODULE.urllib.request, "urlopen", side_effect=OSError):
+            self.assertEqual(MODULE.fetch_page(MODULE.SITE_ROOT), (0, ""))
+
 
 if __name__ == "__main__":
     unittest.main()

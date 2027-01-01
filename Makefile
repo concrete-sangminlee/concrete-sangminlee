@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: lint build site-check preview-image test check check-dois check-repos check-links
+.PHONY: lint build site-check behaviour-check preview-image test check check-dois check-repos check-links
 
 # Fails when README.md drifts from the shapes the site and structured data rely on.
 lint:
@@ -12,6 +12,10 @@ build:
 # Reads the built page in docs/ the way a browser and a crawler do; run after `build`.
 site-check:
 	$(PYTHON) scripts/check_site.py
+
+# Uses the built page in a local Chrome or Chromium, if one is found; run after `build`.
+behaviour-check:
+	$(PYTHON) scripts/check_behaviour.py
 
 # Rasterizes docs/og-preview.svg to PNG with a local Chrome or Chromium, if one is found.
 preview-image: build

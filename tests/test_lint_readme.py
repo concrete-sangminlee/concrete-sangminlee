@@ -107,8 +107,16 @@ class LintReadmeTests(unittest.TestCase):
 
     def test_publication_rows_must_parse_and_be_ordered(self) -> None:
         self.assert_problem(VALID.replace('"A journal paper."', "A journal paper."), 24, "left out of the structured data")
+        self.assert_problem(VALID.replace("*J. Structures* 1(2)", "*J. Structures* vol. 1"), 24, "after the venue should be")
+        self.assertEqual(MODULE.lint(VALID.replace("*J. Structures* 1(2)", "*J. Structures* 1(2), 97-106")), [])
         self.assert_problem(VALID.replace("| 2025 | **J. Doe**, A. Kim.", "| 25 | **J. Doe**, A. Kim."), 24, "four digits")
         self.assert_problem(VALID.replace("| 2024 | **J. Doe**. ", "| 2026 | **J. Doe**. "), 25, "newest first")
+
+    def test_conference_rows_take_pages_only(self) -> None:
+        for fine in ("1-5", "121"):
+            self.assertEqual(MODULE.lint(VALID.replace("*JCDL 2026*.", f"*JCDL 2026*, {fine}.")), [])
+        for lost in ("26(1), 1-5", "Seoul"):
+            self.assert_problem(VALID.replace("*JCDL 2026*.", f"*JCDL 2026*, {lost}."), 31, "should be pages, such as 1-5")
 
     def test_background_rows(self) -> None:
         self.assert_problem(VALID.replace("| **M.S.**, Structures", "| M.S., Structures"), 46, "bold degree")
